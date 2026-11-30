@@ -20366,7 +20366,7 @@ function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManage
       <SkinDetailPage open={skinDetailOpen} onClose={()=>setSkinDetailOpen(false)}/>
       <SymptomDetailPage
         open={symptomDetailOpen}
-        longChart={['month','cycle','phase','ultimate'].includes(symptomLongChart) ? symptomLongChart : 'month'}
+        longChart={['month','phase','ultimate'].includes(symptomLongChart) ? symptomLongChart : 'month'}
         onClose={()=>{
           setSymptomDetailOpen(false);
           onSymptomDetailReturn?.();
