@@ -15425,11 +15425,12 @@ function SymptomTrendSummary({range = 'd30', longChart = 'month', onOpenCycleSta
   const isCycleTabs = meta.mode === 'cycles';
   const useUltimate = longChart === 'ultimate';
   const useUltimateDaily = useUltimate && range === 'd30';
-  const useUltimateHeat = useUltimate && isCycleTabs;
+  // 终极方案近半年及以上：按月圆形气泡（无数字），图例「记录较少 / 记录较多」
+  const useUltimateMonth = useUltimate && isCycleTabs;
   const usePhaseDaily = longChart === 'phase' && range === 'd30';
   const usePhaseBubble = isCycleTabs && longChart === 'phase';
   const usePhaseMode = usePhaseDaily || usePhaseBubble;
-  const useMonthBubble = isCycleTabs && longChart === 'month';
+  const useMonthBubble = (isCycleTabs && longChart === 'month') || useUltimateMonth;
   const useCycleStack = isCycleTabs && longChart === 'cycle';
   // 终极方案近30天：回到原 sheet（大图标 + 横滑），不进二级页
   const useSheet = (!isCycleTabs && !usePhaseDaily) || useUltimateDaily;
@@ -15441,12 +15442,12 @@ function SymptomTrendSummary({range = 'd30', longChart = 'month', onOpenCycleSta
     longestDays: meta.longestDays,
     mostUnit: range === 'd30' ? '天' : '次',
   };
-  const ultimateHeatModel = React.useMemo(
-    ()=>(useUltimateHeat ? buildSymptomCountHeatmap(range) : null),
-    [useUltimateHeat, range]
+  const ultimateMonthModel = React.useMemo(
+    ()=>(useUltimateMonth ? buildMonthlySymptomBubbles(range) : null),
+    [useUltimateMonth, range]
   );
-  const rangeTitle = useUltimateHeat
-    ? (ultimateHeatModel?.subtitle || meta.dateText)
+  const rangeTitle = useUltimateMonth
+    ? (ultimateMonthModel?.subtitle || meta.dateText)
     : (usePhaseBubble
       ? (phaseModel?.subtitle || meta.dateText)
       : (useMonthBubble
@@ -15476,7 +15477,6 @@ function SymptomTrendSummary({range = 'd30', longChart = 'month', onOpenCycleSta
     useCycleStack ? 'is-cycle-stack' : '',
     useMonthBubble ? 'is-month-bubble' : '',
     usePhaseMode ? 'is-phase-bubble' : '',
-    useUltimateHeat ? 'is-heat-grid' : '',
   ].filter(Boolean).join(' ');
   const chartClass = [
     'review-chart',
@@ -15485,7 +15485,6 @@ function SymptomTrendSummary({range = 'd30', longChart = 'month', onOpenCycleSta
     useCycleStack ? 'is-cycle-stack' : '',
     useMonthBubble ? 'is-month-bubble' : '',
     usePhaseMode ? 'is-phase-bubble' : '',
-    useUltimateHeat ? 'is-heat-grid' : '',
   ].filter(Boolean).join(' ');
   return (
     <>
@@ -15500,14 +15499,12 @@ function SymptomTrendSummary({range = 'd30', longChart = 'month', onOpenCycleSta
           onOpen={usePhaseMode ? onOpenCycleStack : undefined}
         >
           <div className={chartClass}>
-            {useUltimateHeat ? (
-              <SymptomCountHeatmapChart range={range}/>
+            {useMonthBubble ? (
+              <SymptomMonthlyBubbleChart range={range}/>
             ) : usePhaseDaily ? (
               <SymptomPhaseDailyChart range={range}/>
             ) : usePhaseBubble ? (
               <SymptomPhaseBubbleChart range={range}/>
-            ) : useMonthBubble ? (
-              <SymptomMonthlyBubbleChart range={range}/>
             ) : useCycleStack ? (
               <SymptomMultiCycleScatter range={range}/>
             ) : (
