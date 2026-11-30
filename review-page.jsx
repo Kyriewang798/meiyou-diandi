@@ -13579,9 +13579,9 @@ const SYMPTOM_ROW_ORDER = [
   'back','cramp','tired','breast','head','sleep','acne','diarrhea','constip','dizzy','bloat','sore',
 ];
 const SYMPTOM_TRAJ_ROWS = [
-  {...SYMPTOM_SCATTER_DEFS.back, days:[1,2,3,22,28]},
+  {...SYMPTOM_SCATTER_DEFS.back, days:[1,2,3,22,28,30]},
   {...SYMPTOM_SCATTER_DEFS.cramp, days:[1,2,3,4]},
-  {...SYMPTOM_SCATTER_DEFS.breast, days:[20,22,24,25,26,28]},
+  {...SYMPTOM_SCATTER_DEFS.breast, days:[20,22,24,25,26,28,30]},
   {...SYMPTOM_SCATTER_DEFS.head, days:[14,15]},
   {...SYMPTOM_SCATTER_DEFS.acne, days:[23,24,25]},
   {...SYMPTOM_SCATTER_DEFS.diarrhea, days:[1,2,3]},
@@ -15353,7 +15353,7 @@ function SymptomTrendSummary({range = 'd30', longChart = 'month', onOpenCycleSta
     setPhoneSize({w:rect?.width || 390, h:height});
     setLandscape(true);
   };
-  const canLandscape = (useSheet && !useUltimateDaily) || useMonthBubble || useCycleStack || useHeat;
+  const canLandscape = useSheet || useMonthBubble || useCycleStack || useHeat;
   const expandBtn = canLandscape ? (
     <button type="button" className="review-cycle-card-expand-btn" aria-label="全屏横屏查看症状分布" onClick={openLandscape}>
       <ReviewExpandIcon/>
