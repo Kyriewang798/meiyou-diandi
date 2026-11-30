@@ -4237,12 +4237,13 @@ function ReviewPeriodOverview({
         title="心情"
         iconClass="is-mood"
         icon={<ReviewMoodIcon/>}
-        trendPrefix="近7天趋势"
-        trendText="更积极"
+        cardClass="is-mood-l1"
+        trendPrefix="近30天高频心情"
+        trendText={(MOOD_L1_TOP[0] && MOOD_L1_TOP[0].label) || ''}
         metricLabel="最新记录"
         value="挺开心"
         sample={isSample}
-        chart={<ReviewOverviewLine values={[3.8,2.1,3.0,4.0,2.2,3.0,4.2,4.5]} color="#ff4f87" bands/>}
+        chart={<MoodOverviewTopFreq/>}
         onOpen={onOpenMood}
       />
       <ReviewOverviewCard
@@ -4263,6 +4264,8 @@ function ReviewPeriodOverview({
         iconClass="is-symptom"
         icon={<ReviewSymptomIcon/>}
         cardClass="is-symptom-l1"
+        trendPrefix="近30天高频症状"
+        trendText={((SYMPTOM_DIST_DATA.d30 || [])[0] && (SYMPTOM_DIST_DATA.d30 || [])[0].label) || ''}
         metricLabel="最新记录"
         value="腹痛"
         sample={isSample}
@@ -13255,40 +13258,43 @@ function symptomPhaseGridColumns(items){
   return items.map(item => Math.max(0.18, item.flex || 1) + 'fr').join(' ');
 }
 
-function SymptomOverviewPhaseMost({items = SYMPTOM_L1_PHASE_MOST}){
-  const columns = symptomPhaseGridColumns(items);
+const MOOD_L1_TOP = [
+  {label:'挺开心', days:6, icon:'assets/mood-faces/happy.png'},
+  {label:'平静', days:4, icon:'assets/mood-faces/calm.png'},
+  {label:'放松', days:3, icon:'assets/mood-faces/relaxed.png'},
+];
+
+function OverviewTopFreqPills({items, ariaLabel}){
+  const list = items || [];
   return (
-    <div className="review-symptom-overview-phase" aria-hidden="true">
-      <div className="review-symptom-overview-phase-slots" style={{gridTemplateColumns:columns}}>
-        {items.map(item=>{
-          const hasSymptom = Boolean(item.name);
-          return (
-            <div className={'review-symptom-overview-phase-slot ' + (item.tone || '') + (hasSymptom ? ' is-filled' : ' is-empty')} key={item.key}>
-              {hasSymptom ? (
-                <div className="review-symptom-overview-phase-pill">
-                  <div className="review-symptom-overview-phase-icon">
-                    <img src={item.icon} alt=""/>
-                    <em>{item.count}x</em>
-                  </div>
-                  <span>{item.name}</span>
-                </div>
-              ) : null}
+    <div className="review-symptom-overview-phase is-top-freq" aria-hidden="true" aria-label={ariaLabel}>
+      <div
+        className="review-symptom-overview-phase-slots is-equal"
+        style={{gridTemplateColumns:'repeat(' + list.length + ', minmax(0, 1fr))'}}
+      >
+        {list.map(item=>(
+          <div className="review-symptom-overview-phase-slot is-filled" key={item.label}>
+            <div className="review-symptom-overview-phase-pill">
+              <div className="review-symptom-overview-phase-icon">
+                <img src={item.icon} alt=""/>
+                <em>{item.days}次</em>
+              </div>
+              <span>{item.label}</span>
             </div>
-          );
-        })}
-      </div>
-      <div className="review-symptom-overview-phase-bar" style={{gridTemplateColumns:columns}}>
-        {items.map(item=>(
-          <i key={item.key} className={item.tone === 'is-follicle' ? 'is-slim' : undefined} style={{background:item.bar}}/>
-        ))}
-      </div>
-      <div className="review-symptom-overview-phase-labels" style={{gridTemplateColumns:columns}}>
-        {items.map(item=>(
-          <span key={item.key}>{item.label || ''}</span>
+          </div>
         ))}
       </div>
     </div>
   );
+}
+
+function MoodOverviewTopFreq(){
+  return <OverviewTopFreqPills items={MOOD_L1_TOP} ariaLabel="近30天高频心情"/>;
+}
+
+function SymptomOverviewPhaseMost(){
+  const items = (SYMPTOM_DIST_DATA.d30 || []).slice(0, 3);
+  return <OverviewTopFreqPills items={items} ariaLabel="近30天高频症状"/>;
 }
 
 const SYMPTOM_DIST_ICON = {
@@ -13430,7 +13436,7 @@ function SymptomReviewChart({symptoms, maxDays = 10, ariaLabel = '症状分布'}
               <image href={iconSrc} x={iconX} y={iconY} width={iconSize} height={iconSize} preserveAspectRatio="xMidYMid meet"/>
             </g>
           ) : null}
-          <text x={valueX} y={midY} textAnchor="end" dominantBaseline="middle" fontSize="12" fontWeight="500" fill={item.color} fontFamily="PingFang SC">{item.days}天</text>
+          <text x={valueX} y={midY} textAnchor="end" dominantBaseline="middle" fontSize="12" fontWeight="500" fill={item.color} fontFamily="PingFang SC">{item.days}次</text>
         </g>;
       })}
     </svg>
@@ -13969,15 +13975,16 @@ function buildMonthlySymptomBubbles(range = 'half'){
   return {months, rows, maxCount, subtitle};
 }
 
-function SymptomMonthlyBubbleChart({range = 'half', landscape = false}){
+function SymptomMonthlyBubbleChart({range = 'half', landscape = false, variant = 'bubble'}){
   const model = React.useMemo(()=>buildMonthlySymptomBubbles(range), [range]);
   const {months, rows, maxCount} = model;
+  const isIcon = variant === 'icon';
   const labelW = landscape ? 64 : 58;
-  const colW = landscape ? 56 : 48;
+  const colW = isIcon ? (landscape ? 56 : 48) : (landscape ? 56 : 48);
   const tipReserve = 68;
   const padR = 10;
   const padT = tipReserve;
-  const rowH = landscape ? 28 : 26;
+  const rowH = isIcon ? (landscape ? 34 : 32) : (landscape ? 28 : 26);
   const plotH = Math.max(rowH, rows.length * rowH);
   const axisH = 24;
   const canvasH = padT + plotH + axisH;
@@ -14005,7 +14012,7 @@ function SymptomMonthlyBubbleChart({range = 'half', landscape = false}){
     };
     jumpLatest();
     requestAnimationFrame(jumpLatest);
-  }, [range, months.length, landscape]);
+  }, [range, months.length, landscape, isIcon]);
   React.useLayoutEffect(()=>{
     if(!picked || picked.range !== range) return;
     const scroller = scrollRef.current;
@@ -14042,7 +14049,7 @@ function SymptomMonthlyBubbleChart({range = 'half', landscape = false}){
     setTipLayout({lineLeft:focusX, tipLeft});
   }, [focusIndex, focusTitle, focusSub, focusX, plotCanvasW, focusMonth]);
   return (
-    <div className={'sy-month review-symptom-traj is-scatter-only is-month-bubble' + (landscape ? ' is-landscape' : '')} style={{'--sy-month-label':labelW + 'px'}}>
+    <div className={'sy-month review-symptom-traj is-scatter-only is-month-bubble' + (isIcon ? ' is-icon-marks' : '') + (landscape ? ' is-landscape' : '')} style={{'--sy-month-label':labelW + 'px'}}>
       <div className="sy-month-body">
         <div className="sy-month-yaxis" aria-hidden="true" style={{height:canvasH + 'px'}}>
           {rows.map((row, index)=>(
@@ -14099,7 +14106,7 @@ function SymptomMonthlyBubbleChart({range = 'half', landscape = false}){
                   />
                 );
               })}
-              {rows.map((row, rowIndex)=>{
+              {!isIcon ? rows.map((row, rowIndex)=>{
                 const y = padT + rowH * (rowIndex + 0.5);
                 return (
                   <g key={row.key}>
@@ -14119,9 +14126,34 @@ function SymptomMonthlyBubbleChart({range = 'half', landscape = false}){
                     })}
                   </g>
                 );
-              })}
+              }) : null}
               <line x1={x0} y1={padT + plotH} x2={x1} y2={padT + plotH} stroke="rgba(0,0,0,0.08)" strokeWidth="1"/>
             </svg>
+            {isIcon ? (
+              <div className="sy-month-icon-layer" style={{top:padT + 'px', height:plotH + 'px', left:0, width:plotCanvasW + 'px'}} aria-hidden="true">
+                {rows.map((row, rowIndex)=>{
+                  const y = rowH * (rowIndex + 0.5);
+                  const iconSrc = row.icon || SYMPTOM_DIST_ICON[row.label];
+                  return (row.cells || []).map((count, index)=>{
+                    if(!count || !iconSrc) return null;
+                    const badge = symptomCountSquareStyle(count);
+                    return (
+                      <div
+                        key={row.key + '-' + months[index].key}
+                        className="sy-month-icon-mark"
+                        style={{left:X(index) + 'px', top:y + 'px'}}
+                      >
+                        <img className="sy-month-icon-img" src={iconSrc} alt="" draggable="false"/>
+                        <span
+                          className="sy-month-icon-badge"
+                          style={badge ? {background:badge.bg, color:badge.color} : undefined}
+                        >{count}次</span>
+                      </div>
+                    );
+                  });
+                })}
+              </div>
+            ) : null}
             <div className="sy-month-hit" style={{top:padT + 'px', height:plotH + 'px', left:x0 + 'px', width:plotW + 'px'}}>
               {months.map((month, index)=>{
                 const isFocus = index === focusIndex;
@@ -14159,15 +14191,26 @@ function SymptomMonthlyBubbleChart({range = 'half', landscape = false}){
           </div>
         </div>
       </div>
-      <div className="review-symptom-bubble-legend" aria-hidden="true">
-        <span>记录较少</span>
-        <div className="review-symptom-bubble-legend-dots">
-          {SYMPTOM_BUBBLE_LEVELS.map((item, index)=>(
-            <i key={index} style={{width:(item.r * 2) + 'px', height:(item.r * 2) + 'px', background:item.fill}}/>
-          ))}
+      {isIcon ? (
+        <div className="review-symptom-bubble-legend is-icon-marks" aria-hidden="true">
+          <span>记录次数</span>
+          <i style={{background:'rgba(255,77,136,0.22)'}}/>
+          <i style={{background:'rgba(255,77,136,0.5)'}}/>
+          <i style={{background:'rgba(255,77,136,0.78)'}}/>
+          <i style={{background:'#FF4D88'}}/>
+          <span>较多</span>
         </div>
-        <span>记录较多</span>
-      </div>
+      ) : (
+        <div className="review-symptom-bubble-legend" aria-hidden="true">
+          <span>记录较少</span>
+          <div className="review-symptom-bubble-legend-dots">
+            {SYMPTOM_BUBBLE_LEVELS.map((item, index)=>(
+              <i key={index} style={{width:(item.r * 2) + 'px', height:(item.r * 2) + 'px', background:item.fill}}/>
+            ))}
+          </div>
+          <span>记录较多</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -14805,7 +14848,7 @@ function SymptomCountHeatmapChart({range = 'half'}){
                             event.stopPropagation();
                             setPicked(ci);
                           }}
-                          aria-label={row.label + ' · ' + cols[ci].label + ' · ' + count + '天'}
+                          aria-label={row.label + ' · ' + cols[ci].label + ' · ' + count + '次'}
                         >
                           {style ? (
                             <span className="sy-heat-square" style={{background:style.bg, color:style.color}}>{count}</span>
@@ -14828,7 +14871,7 @@ function SymptomCountHeatmapChart({range = 'half'}){
         </div>
       </div>
       <div className="sy-heat-legend" aria-hidden="true">
-        <span>记录天数</span>
+        <span>记录次数</span>
         <i style={{background:'rgba(255,77,136,0.22)'}}/>
         <i style={{background:'rgba(255,77,136,0.5)'}}/>
         <i style={{background:'rgba(255,77,136,0.78)'}}/>
@@ -14905,7 +14948,7 @@ function SymptomUltimateCycleCard({range = 'd30'}){
   const cycleToToday = WEIGHT_CYCLE_START.getFullYear() + '年'
     + (WEIGHT_CYCLE_START.getMonth() + 1) + '月'
     + WEIGHT_CYCLE_START.getDate() + '日–今天';
-  const title = isDaily ? '本周期症状与激素变化' : '症状与激素变化';
+  const title = isDaily ? '本周期症状变化' : '症状与激素变化';
   const subtitle = isDaily ? cycleToToday : symptomMetaRangeToToday('half');
   const insight = isDaily ? (
     <>你在<b>月经期</b>记录了腹痛、腹泻，进入<b>黄体期</b>后乳胀、粉刺记录更多，这与<b>孕激素</b>上升阶段相符。提前了解阶段规律，可以更好安排休息与缓解。</>
@@ -15051,32 +15094,6 @@ function SymptomSheetTable({range = 'd30', landscape = false}){
     for(let d = 1; d <= model.length; d++) list.push(d);
     return list;
   }, [model.length]);
-  const dayPhases = React.useMemo(
-    ()=>days.map(day=>symptomSheetPhaseForDay(range, day)),
-    [days, range]
-  );
-  const phaseBands = React.useMemo(()=>{
-    const bands = [];
-    let current = null;
-    dayPhases.forEach((phase, index)=>{
-      const phaseKey = phase?.key || phase?.label || ('p-' + index);
-      if(!current || current.phaseKey !== phaseKey){
-        if(current) bands.push(current);
-        current = {
-          key:phaseKey + '-' + index,
-          phaseKey,
-          label:phase?.label || '',
-          color:phase?.color || 'rgba(0,0,0,0.45)',
-          start:index,
-          end:index,
-        };
-      }else{
-        current.end = index;
-      }
-    });
-    if(current) bands.push(current);
-    return bands;
-  }, [dayPhases]);
   const daySets = React.useMemo(()=>{
     const map = {};
     model.rows.forEach(row=>{
@@ -15219,7 +15236,7 @@ function SymptomSheetTable({range = 'd30', landscape = false}){
                 <div className="sy-sheet-name">
                   <span>{row.label}</span>
                 </div>
-                {days.map((day, index)=>{
+                {days.map(day=>{
                   const on = daySets[row.key]?.has(day);
                   const isFocus = day === focusDay;
                   const recorded = hasRecord(day);
@@ -15234,7 +15251,6 @@ function SymptomSheetTable({range = 'd30', landscape = false}){
                         + (isFocus ? ' is-focus' : '')
                         + (recorded ? '' : ' is-empty-day')
                       }
-                      style={{background:dayPhases[index]?.bg}}
                       onClick={()=>selectDay(day)}
                       disabled={!recorded}
                       aria-label={row.label + ' · ' + symptomSheetDayTitle(range, day, model.length)}
@@ -15248,7 +15264,7 @@ function SymptomSheetTable({range = 'd30', landscape = false}){
               </React.Fragment>
             ))}
             <div className="sy-sheet-corner is-axis">日期</div>
-            {days.map((day, index)=>{
+            {days.map(day=>{
               const isFocus = day === focusDay;
               const isToday = day === model.length;
               const recorded = hasRecord(day);
@@ -15275,30 +15291,6 @@ function SymptomSheetTable({range = 'd30', landscape = false}){
                 </button>
               );
             })}
-            <div className="sy-sheet-corner is-phase" aria-hidden="true"/>
-            <div className="sy-sheet-phase-row" style={{gridColumn:'2 / -1'}} aria-hidden="true">
-              {phaseBands.map(band=>{
-                const span = band.end - band.start + 1;
-                const leftPx = colW ? band.start * colW : null;
-                const widthPx = colW ? span * colW : null;
-                if((widthPx != null && widthPx < 34) || !band.label) return null;
-                return (
-                  <span
-                    key={band.key}
-                    className="sy-sheet-phase"
-                    style={{
-                      left:fitAll || leftPx == null
-                        ? ((band.start / Math.max(1, days.length)) * 100) + '%'
-                        : leftPx + 'px',
-                      width:fitAll || widthPx == null
-                        ? ((span / Math.max(1, days.length)) * 100) + '%'
-                        : widthPx + 'px',
-                      color:band.color,
-                    }}
-                  >{band.label}</span>
-                );
-              })}
-            </div>
           </div>
         </div>
       </div>
@@ -15320,29 +15312,30 @@ function SymptomTrendSummary({range = 'd30', longChart = 'month', onOpenCycleSta
   const isCycleTabs = meta.mode === 'cycles';
   const useUltimate = longChart === 'ultimate';
   const useUltimateDaily = useUltimate && range === 'd30';
-  // 终极方案近半年及以上：按月圆形气泡（无数字），图例「记录较少 / 记录较多」
-  const useUltimateMonth = useUltimate && isCycleTabs;
+  // 终极方案近半年及以上：数字方格热力（无分析文案）
+  const useUltimateHeat = useUltimate && isCycleTabs;
+  const useHeat = (isCycleTabs && longChart === 'heat') || useUltimateHeat;
   const usePhaseDaily = longChart === 'phase' && range === 'd30';
   const usePhaseBubble = isCycleTabs && longChart === 'phase';
   const usePhaseMode = usePhaseDaily || usePhaseBubble;
-  const useMonthBubble = (isCycleTabs && longChart === 'month') || useUltimateMonth;
+  const useMonthBubble = isCycleTabs && longChart === 'month';
   const useCycleStack = isCycleTabs && longChart === 'cycle';
   // 终极方案近30天：回到原 sheet（大图标 + 横滑），不进二级页
-  const useSheet = (!isCycleTabs && !usePhaseDaily) || useUltimateDaily;
+  const useSheet = (!isCycleTabs && !usePhaseDaily && !useHeat) || useUltimateDaily;
   const footMeta = {
     kinds: meta.kinds,
     mostName: meta.mostName,
     mostCount: meta.mostCount,
     longestName: meta.longestName,
     longestDays: meta.longestDays,
-    mostUnit: range === 'd30' ? '天' : '次',
+    mostUnit: '次',
   };
-  const ultimateMonthModel = React.useMemo(
-    ()=>(useUltimateMonth ? buildMonthlySymptomBubbles(range) : null),
-    [useUltimateMonth, range]
+  const heatModel = React.useMemo(
+    ()=>(useHeat ? buildSymptomCountHeatmap(range) : null),
+    [useHeat, range]
   );
-  const rangeTitle = useUltimateMonth
-    ? (ultimateMonthModel?.subtitle || meta.dateText)
+  const rangeTitle = useHeat
+    ? (heatModel?.subtitle || meta.dateText)
     : (usePhaseBubble
       ? (phaseModel?.subtitle || meta.dateText)
       : (useMonthBubble
@@ -15360,7 +15353,7 @@ function SymptomTrendSummary({range = 'd30', longChart = 'month', onOpenCycleSta
     setPhoneSize({w:rect?.width || 390, h:height});
     setLandscape(true);
   };
-  const canLandscape = (useSheet && !useUltimateDaily) || useMonthBubble || useCycleStack;
+  const canLandscape = (useSheet && !useUltimateDaily) || useMonthBubble || useCycleStack || useHeat;
   const expandBtn = canLandscape ? (
     <button type="button" className="review-cycle-card-expand-btn" aria-label="全屏横屏查看症状分布" onClick={openLandscape}>
       <ReviewExpandIcon/>
@@ -15372,6 +15365,7 @@ function SymptomTrendSummary({range = 'd30', longChart = 'month', onOpenCycleSta
     useCycleStack ? 'is-cycle-stack' : '',
     useMonthBubble ? 'is-month-bubble' : '',
     usePhaseMode ? 'is-phase-bubble' : '',
+    useHeat ? 'is-heat-grid' : '',
   ].filter(Boolean).join(' ');
   const chartClass = [
     'review-chart',
@@ -15380,6 +15374,7 @@ function SymptomTrendSummary({range = 'd30', longChart = 'month', onOpenCycleSta
     useCycleStack ? 'is-cycle-stack' : '',
     useMonthBubble ? 'is-month-bubble' : '',
     usePhaseMode ? 'is-phase-bubble' : '',
+    useHeat ? 'is-heat-grid' : '',
   ].filter(Boolean).join(' ');
   return (
     <>
@@ -15394,7 +15389,9 @@ function SymptomTrendSummary({range = 'd30', longChart = 'month', onOpenCycleSta
           onOpen={usePhaseMode ? onOpenCycleStack : undefined}
         >
           <div className={chartClass}>
-            {useMonthBubble ? (
+            {useHeat ? (
+              <SymptomCountHeatmapChart range={range}/>
+            ) : useMonthBubble ? (
               <SymptomMonthlyBubbleChart range={range}/>
             ) : usePhaseDaily ? (
               <SymptomPhaseDailyChart range={range}/>
@@ -15441,13 +15438,15 @@ function SymptomTrendSummary({range = 'd30', longChart = 'month', onOpenCycleSta
             <div className="wg-sheet-landscape-bar">
               <span className="wg-sheet-landscape-title">症状分布</span>
               <span className="wg-sheet-landscape-legend">
-                {usePhaseDaily
-                  ? '圆点表示当天有该症状'
-                  : (usePhaseBubble
-                    ? '圆点越大表示越多周期在该位置有记录'
-                    : (useMonthBubble
-                      ? '圆点越大颜色越深，表示当月记录越多'
-                      : (useCycleStack ? '按周期对照症状分布，圆点表示当天有记录' : '圆点表示当天有该症状')))}
+                {useHeat
+                  ? '数字表示当月记录次数，颜色越深记录越多'
+                  : (usePhaseDaily
+                    ? '圆点表示当天有该症状'
+                    : (usePhaseBubble
+                      ? '圆点越大表示越多周期在该位置有记录'
+                      : (useMonthBubble
+                        ? '圆点越大颜色越深，表示当月记录越多'
+                        : (useCycleStack ? '按周期对照症状分布，圆点表示当天有记录' : '圆点表示当天有该症状'))))}
               </span>
               <button type="button" className="wg-sheet-rotate-btn is-exit" onClick={()=>setLandscape(false)}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -15459,7 +15458,9 @@ function SymptomTrendSummary({range = 'd30', longChart = 'month', onOpenCycleSta
             </div>
             <div className="wg-sheet-landscape-scroll">
               <div className="review-detail-card review-symptom-sheet-landscape-card">
-                {usePhaseDaily ? (
+                {useHeat ? (
+                  <SymptomCountHeatmapChart range={range}/>
+                ) : usePhaseDaily ? (
                   <SymptomPhaseDailyChart range={range}/>
                 ) : usePhaseBubble ? (
                   <SymptomPhaseBubbleChart range={range}/>
@@ -15785,7 +15786,8 @@ function SymptomCycleCombinedCard({onExpand}){
 
 function SymptomDetailBody({range, longChart = 'month', onOpenCycleStack}){
   const isUltimate = longChart === 'ultimate';
-  const showUltimateHormone = isUltimate && (range === 'd30' || range === 'half');
+  // 终极方案：仅近30天保留「本周期症状变化」
+  const showUltimateHormone = isUltimate && range === 'd30';
   return (
     <div className="review-detail-section-stack">
       <SymptomTrendSummary range={range} longChart={longChart} onOpenCycleStack={onOpenCycleStack}/>
@@ -15995,42 +15997,29 @@ const SYMPTOM_PHASE_MOST = [
   },
 ];
 
+const SYMPTOM_L1_TOP = (SYMPTOM_DIST_DATA.d30 || []).slice(0, 3);
+
 function SymptomPhaseMostChart(){
-  const columns = symptomPhaseGridColumns(SYMPTOM_PHASE_MOST);
+  const items = SYMPTOM_L1_TOP;
   return (
-    <div className="review-symptom-phase-most" aria-label="各月经阶段最常出现的症状">
+    <div className="review-symptom-phase-most is-top-freq" aria-label="近30天高频症状">
       <div className="review-symptom-phase-most-count">
         <span>最新记录</span>
         <b className="is-text">腹痛</b>
       </div>
       <div className="review-symptom-phase-most-main">
-        <div className="review-symptom-phase-most-caption">各阶段最常见</div>
-        <div className="review-symptom-phase-most-slots" style={{gridTemplateColumns:columns}}>
-          {SYMPTOM_PHASE_MOST.map(phase=>{
-            const item = phase.symptom;
-            return (
-              <div className={'review-symptom-phase-most-slot ' + phase.tone + (item ? ' is-filled' : ' is-empty')} key={phase.key}>
-                {item ? (
-                  <div className="review-symptom-phase-most-pill">
-                    <div className="review-symptom-phase-most-icon-wrap">
-                      {item.icon ? <img src={item.icon} alt="" /> : null}
-                      {item.count > 1 ? <em>{item.count}x</em> : <em className="is-once">1x</em>}
-                    </div>
-                    <span>{item.name}</span>
-                  </div>
-                ) : null}
+        <div className="review-symptom-phase-most-caption">近30天高频症状</div>
+        <div className="review-symptom-phase-most-slots is-equal" style={{gridTemplateColumns:'repeat(' + items.length + ', minmax(0, 1fr))'}}>
+          {items.map(item=>(
+            <div className="review-symptom-phase-most-slot is-filled" key={item.label}>
+              <div className="review-symptom-phase-most-pill">
+                <div className="review-symptom-phase-most-icon-wrap">
+                  {item.icon ? <img src={item.icon} alt="" /> : null}
+                  {item.days > 1 ? <em>{item.days}次</em> : <em className="is-once">1次</em>}
+                </div>
+                <span>{item.label}</span>
               </div>
-            );
-          })}
-        </div>
-        <div className="review-symptom-phase-most-bar" aria-hidden="true" style={{gridTemplateColumns:columns}}>
-          {SYMPTOM_PHASE_MOST.map(phase=>(
-            <i key={phase.key} className={phase.tone === 'is-follicle' ? 'is-slim' : undefined} style={{background:phase.bar}}/>
-          ))}
-        </div>
-        <div className="review-symptom-phase-most-labels" aria-hidden="true" style={{gridTemplateColumns:columns}}>
-          {SYMPTOM_PHASE_MOST.map(phase=>(
-            <span key={phase.key}>{phase.label || ''}</span>
+            </div>
           ))}
         </div>
       </div>
@@ -16039,13 +16028,14 @@ function SymptomPhaseMostChart(){
 }
 
 function SymptomReviewCard({onOpen}){
+  const topNames = SYMPTOM_L1_TOP.map(item => item.label).join('、');
   return (
     <ReviewCard
       title="症状"
       iconClass="is-symptom"
       icon={<ReviewSymptomIcon/>}
       chart={<SymptomPhaseMostChart/>}
-      legend={<span className="review-legend-note">展示月经期、排卵期、黄体期最常见症状；卵泡期可无高亮；多次出现显示次数</span>}
+      legend={<span className="review-legend-note">近30天高频症状：{topNames}</span>}
       metrics={(
         <>
           <ReviewMetric value="5" unit="种" label="记录症状"/>
@@ -20124,7 +20114,7 @@ function LoveDetailPage({open, onClose}){
   );
 }
 
-function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManagePhase='none', onWeightManageChange, weightAssessValues=null, onWeightAssessValuesChange, openCycleDetailRequest=0, onCycleDetailRequestHandled, onCycleDetailReturn, openWeightDetailRequest=0, onWeightDetailRequestHandled, onWeightDetailReturn, openWeightGoalDetailRequest=0, onWeightGoalDetailRequestHandled, onWeightGoalDetailReturn, onWeightGoalGoCheckIn, openDietDetailRequest=0, onDietDetailRequestHandled, onDietDetailReturn, openMoodDetailRequest=0, onMoodDetailRequestHandled, onMoodDetailReturn, openSymptomDetailRequest=0, onSymptomDetailRequestHandled, onSymptomDetailReturn, symptomLongChart='month', shareState, onShareStateChange, onOpenPartnerPreview}){
+function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManagePhase='none', onWeightManageChange, weightAssessValues=null, onWeightAssessValuesChange, openCycleDetailRequest=0, onCycleDetailRequestHandled, onCycleDetailReturn, openWeightDetailRequest=0, onWeightDetailRequestHandled, onWeightDetailReturn, openWeightGoalDetailRequest=0, onWeightGoalDetailRequestHandled, onWeightGoalDetailReturn, onWeightGoalGoCheckIn, openDietDetailRequest=0, onDietDetailRequestHandled, onDietDetailReturn, openMoodDetailRequest=0, onMoodDetailRequestHandled, onMoodDetailReturn, openSymptomDetailRequest=0, onSymptomDetailRequestHandled, onSymptomDetailReturn, symptomLongChart='ultimate', shareState, onShareStateChange, onOpenPartnerPreview}){
   const [reviewSearchOpen, setReviewSearchOpen] = useState(false);
   const [cycleUpdated, setCycleUpdated] = useState(true);
   const [cycleDetailOpen, setCycleDetailOpen] = useState(false);
@@ -20374,7 +20364,7 @@ function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManage
       <SkinDetailPage open={skinDetailOpen} onClose={()=>setSkinDetailOpen(false)}/>
       <SymptomDetailPage
         open={symptomDetailOpen}
-        longChart={['month','phase','ultimate'].includes(symptomLongChart) ? symptomLongChart : 'month'}
+        longChart="ultimate"
         onClose={()=>{
           setSymptomDetailOpen(false);
           onSymptomDetailReturn?.();

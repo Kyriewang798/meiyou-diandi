@@ -3050,24 +3050,20 @@
 .review-overview-icon.is-love{color:#ff4d88}
 .review-overview-icon.is-love svg{fill:currentColor;stroke:none}
 .review-overview-icon.is-symptom{color:#6f9fdc}
-.review-overview-card.is-symptom-l1{
-  min-height:134px;
-}
-.review-overview-card.is-symptom-l1 .review-overview-metric strong{
+.review-overview-card.is-symptom-l1 .review-overview-metric strong,
+.review-overview-card.is-mood-l1 .review-overview-metric strong{
   font-size:17px;
   line-height:26px;
   font-weight:500;
   white-space:nowrap;
 }
-.review-overview-card.is-symptom-l1 .review-overview-chart{
-  height:84px;
+.review-overview-card.is-symptom-l1 .review-overview-chart,
+.review-overview-card.is-mood-l1 .review-overview-chart{
+  height:48px;
   overflow:visible;
 }
-.review-overview-card.is-symptom-l1 .review-overview-body{
-  min-height:84px;
-  align-items:end;
-}
-.review-overview-card.is-symptom-l1 .review-overview-trend{
+.review-overview-card.is-symptom-l1 .review-overview-trend,
+.review-overview-card.is-mood-l1 .review-overview-trend{
   justify-content:flex-end;
   overflow:visible;
 }
@@ -3079,6 +3075,16 @@
   justify-content:flex-end;
   gap:3px;
 }
+.review-symptom-overview-phase.is-top-freq{
+  justify-content:flex-end;
+  gap:0;
+}
+.review-overview-card.is-symptom-l1 .review-overview-trend-label,
+.review-overview-card.is-mood-l1 .review-overview-trend-label{
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
 .review-symptom-overview-phase-slots{
   display:grid;
   gap:2px;
@@ -3087,12 +3093,21 @@
   flex:1;
   overflow:visible;
 }
+.review-symptom-overview-phase-slots.is-equal{
+  gap:12px;
+  align-items:stretch;
+  flex:0 0 auto;
+  min-height:0;
+}
 .review-symptom-overview-phase-slot{
   display:flex;
   justify-content:center;
   align-items:flex-end;
   overflow:visible;
   min-width:0;
+}
+.review-symptom-overview-phase-slots.is-equal .review-symptom-overview-phase-slot{
+  align-items:stretch;
 }
 .review-symptom-overview-phase-pill{
   position:relative;
@@ -3101,7 +3116,7 @@
   min-width:52px;
   max-width:52px;
   min-height:48px;
-  margin-bottom:6px;
+  margin-bottom:0;
   padding:6px 2px 8px;
   border-radius:10px;
   background:#fff;
@@ -3111,29 +3126,46 @@
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:3px;
+  gap:4px;
   flex:0 0 auto;
+}
+.review-symptom-overview-phase-slots.is-equal .review-symptom-overview-phase-pill{
+  width:100%;
+  min-width:0;
+  max-width:none;
+  height:48px;
+  min-height:48px;
+  padding:4px 2px;
+  gap:2px;
+  justify-content:center;
+}
+.review-symptom-overview-phase-slots.is-equal .review-symptom-overview-phase-icon{
+  flex:0 0 20px;
+  width:20px;
+  height:20px;
+  margin-top:0;
+}
+.review-symptom-overview-phase-slots.is-equal .review-symptom-overview-phase-icon img{
+  width:20px;
+  height:20px;
+}
+.review-symptom-overview-phase-slots.is-equal .review-symptom-overview-phase-icon em{
+  right:-6px;
+  top:-4px;
+  min-width:16px;
+  height:12px;
+  padding:0 3px;
+  font-size:9px;
+  line-height:12px;
+  border-radius:6px;
+}
+.review-symptom-overview-phase-slots.is-equal .review-symptom-overview-phase-pill span{
+  font-size:10px;
+  line-height:1.2;
 }
 .review-symptom-overview-phase-pill::before,
 .review-symptom-overview-phase-pill::after{
-  content:"";
-  position:absolute;
-  left:50%;
-  width:0;
-  height:0;
-  border-style:solid;
-  transform:translateX(-50%);
-  pointer-events:none;
-}
-.review-symptom-overview-phase-pill::before{
-  bottom:-7px;
-  border-width:7px 6px 0 6px;
-  border-color:rgba(0,0,0,0.08) transparent transparent transparent;
-}
-.review-symptom-overview-phase-pill::after{
-  bottom:-6px;
-  border-width:6px 5px 0 5px;
-  border-color:#fff transparent transparent transparent;
+  content:none;
 }
 .review-symptom-overview-phase-pill span{
   font-size:11px;
@@ -15225,6 +15257,66 @@
   position:relative;
   z-index:1;
 }
+.sy-month-icon-layer{
+  position:absolute;
+  z-index:2;
+  pointer-events:none;
+}
+.sy-month-icon-mark{
+  position:absolute;
+  width:20px;
+  height:20px;
+  margin-left:-10px;
+  margin-top:-10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.sy-month-icon-img{
+  display:block;
+  width:18px;
+  height:18px;
+  object-fit:contain;
+  border-radius:50%;
+  background:#fff;
+  opacity:0.92;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-drag:none;
+}
+.sy-month-icon-badge{
+  position:absolute;
+  top:-5px;
+  right:-11px;
+  z-index:1;
+  min-width:18px;
+  height:14px;
+  padding:0 3px;
+  border-radius:4px;
+  font-size:9px;
+  line-height:14px;
+  font-weight:500;
+  font-family:"PingFang SC",-apple-system,sans-serif;
+  text-align:center;
+  white-space:nowrap;
+  box-sizing:border-box;
+  box-shadow:0 0 0 1px #fff;
+}
+.sy-month.is-icon-marks .sy-month-hit{
+  z-index:3;
+}
+.review-symptom-bubble-legend.is-icon-marks{
+  gap:6px;
+  font-size:11px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.45);
+}
+.review-symptom-bubble-legend.is-icon-marks > i{
+  display:block;
+  width:10px;
+  height:10px;
+  border-radius:2px;
+}
 .sy-month-hit{
   position:absolute;
   display:flex;
@@ -15699,6 +15791,18 @@
   min-height:64px;
   overflow:visible;
 }
+.review-symptom-phase-most-slots.is-equal{
+  gap:12px;
+  align-items:stretch;
+  flex:1;
+}
+.review-symptom-phase-most.is-top-freq .review-symptom-phase-most-main{
+  justify-content:flex-start;
+  gap:12px;
+}
+.review-symptom-phase-most.is-top-freq .review-symptom-phase-most-caption{
+  margin-bottom:0;
+}
 .review-symptom-phase-most-slot{
   display:flex;
   justify-content:center;
@@ -15707,6 +15811,10 @@
   min-width:0;
   overflow:visible;
 }
+.review-symptom-phase-most-slots.is-equal .review-symptom-phase-most-slot{
+  align-items:stretch;
+  min-height:0;
+}
 .review-symptom-phase-most-pill{
   position:relative;
   box-sizing:border-box;
@@ -15714,7 +15822,7 @@
   min-width:66px;
   max-width:66px;
   min-height:64px;
-  margin-bottom:8px;
+  margin-bottom:0;
   padding:10px 4px 12px;
   border-radius:10px;
   background:#fff;
@@ -15727,26 +15835,27 @@
   gap:4px;
   flex:0 0 auto;
 }
+.review-symptom-phase-most.is-top-freq .review-symptom-phase-most-pill{
+  width:100%;
+  min-width:0;
+  max-width:none;
+  height:100%;
+  min-height:72px;
+  padding:12px 4px;
+  gap:4px;
+  justify-content:flex-start;
+}
+.review-symptom-phase-most.is-top-freq .review-symptom-phase-most-icon-wrap{
+  margin-top:2px;
+  flex:0 0 28px;
+}
+.review-symptom-phase-most.is-top-freq .review-symptom-phase-most-pill span{
+  margin-top:0;
+  line-height:1.29;
+}
 .review-symptom-phase-most-pill::before,
 .review-symptom-phase-most-pill::after{
-  content:"";
-  position:absolute;
-  left:50%;
-  width:0;
-  height:0;
-  border-style:solid;
-  transform:translateX(-50%);
-  pointer-events:none;
-}
-.review-symptom-phase-most-pill::before{
-  bottom:-9px;
-  border-width:9px 8px 0 8px;
-  border-color:rgba(0,0,0,0.08) transparent transparent transparent;
-}
-.review-symptom-phase-most-pill::after{
-  bottom:-8px;
-  border-width:8px 7px 0 7px;
-  border-color:#fff transparent transparent transparent;
+  content:none;
 }
 .review-symptom-phase-most-pill span{
   font-size:11px;
