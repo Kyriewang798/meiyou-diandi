@@ -3395,15 +3395,15 @@ function App(){
         </div>
       )}
       {!window.__STANDALONE_LOCKED_SCENE && TweaksPanel ? (
-        <TweaksPanel title="Tweaks">
+        <TweaksPanel title="Tweaks" defaultOpen>
           <TweakSection label="症状回顾" />
           <TweakRadio
             label="长周期图表"
             value={['month','phase','ultimate'].includes(t.symptomLongChart) ? t.symptomLongChart : 'month'}
             options={[
               {value:'month', label:'按月'},
-              {value:'phase', label:'按周期（分布）'},
-              {value:'ultimate', label:'终极方案'},
+              {value:'phase', label:'周期分布'},
+              {value:'ultimate', label:'终极'},
             ]}
             onChange={(v)=>setTweak('symptomLongChart', v)}
           />
