@@ -14920,6 +14920,68 @@
 .sy-ultimate-heat-insight{
   margin-top:12px;
 }
+.sy-ultimate-hormone-strip{
+  margin-top:12px;
+}
+.sy-ultimate-hormone-strip-label{
+  margin:0 0 6px;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.45);
+  font-family:"PingFang SC",-apple-system,sans-serif;
+}
+.sy-ultimate-hormone-strip > svg{
+  display:block;
+  width:100%;
+  height:auto;
+}
+.sy-ultimate-observe{
+  margin-top:12px;
+}
+.sy-ultimate-observe-head{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  margin-bottom:4px;
+}
+.sy-ultimate-observe-head b{
+  font-size:12px;
+  line-height:1.29;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.sy-ultimate-observe-mark{
+  color:#ff4d88;
+  font-size:11px;
+  line-height:1;
+}
+.sy-ultimate-observe p{
+  margin:0;
+  font-size:12px;
+  line-height:1.5;
+  color:rgba(0,0,0,0.7);
+  font-family:"PingFang SC",-apple-system,sans-serif;
+}
+.sy-ultimate-observe p b{
+  font-weight:500;
+  color:var(--my-brand-red);
+}
+.review-symptom-traj-legend.is-with-phase{
+  flex-wrap:wrap;
+  gap:8px 12px;
+  justify-content:flex-start;
+}
+.review-symptom-traj-legend i.is-period{
+  width:12px;
+  height:6px;
+  border-radius:4px;
+  background:#ff4d88;
+}
+.review-symptom-traj-legend i.is-phase{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+}
 .review-symptom-trend-section-card.is-heat-grid .review-symptom-scatter-chart.is-heat-grid{
   margin-top:4px;
 }

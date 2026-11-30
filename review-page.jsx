@@ -13573,9 +13573,9 @@ const SYMPTOM_ROW_ORDER = [
   'back','cramp','tired','breast','head','sleep','acne','diarrhea','constip','dizzy','bloat','sore',
 ];
 const SYMPTOM_TRAJ_ROWS = [
-  {...SYMPTOM_SCATTER_DEFS.back, days:[1,2,3,22,30]},
+  {...SYMPTOM_SCATTER_DEFS.back, days:[1,2,3,22,28]},
   {...SYMPTOM_SCATTER_DEFS.cramp, days:[1,2,3,4]},
-  {...SYMPTOM_SCATTER_DEFS.breast, days:[20,22,24,25,26,30]},
+  {...SYMPTOM_SCATTER_DEFS.breast, days:[20,22,24,25,26,28]},
   {...SYMPTOM_SCATTER_DEFS.head, days:[14,15]},
   {...SYMPTOM_SCATTER_DEFS.acne, days:[23,24,25]},
   {...SYMPTOM_SCATTER_DEFS.diarrhea, days:[1,2,3]},
@@ -14851,183 +14851,78 @@ function ultimateCycleBubbleStyle(ratio){
   return {d, fill: 'rgba(255,77,136,' + alpha + ')', z: Math.round(8 + t * 18)};
 }
 
-function SymptomUltimateCycleCard(){
-  // 近1年密度更饱满；洞察文案仍按半年周期数
-  const model = React.useMemo(()=>buildPhaseSymptomBubbles('year'), []);
-  const halfMeta = React.useMemo(()=>buildPhaseSymptomBubbles('half'), []);
-  const {phases, rows, days} = model;
-  const cycleCount = halfMeta.cycleCount || 6;
-  const labelW = 44;
-  const rowH = 52;
-  const showRows = React.useMemo(()=>rows.slice(0, 6), [rows]);
-  const plotH = Math.max(rowH, showRows.length * rowH);
-  // Demo：今天落在周期中段（排卵附近），不一定在最右侧
-  const todayDay = 14;
-  const todayLeftPct = ((todayDay - 0.5) / days) * 100;
-  // 与「今天」过近的刻度去掉，避免挤在一起
-  const tickDays = React.useMemo(
-    ()=>[1, 5, 10, 15, 20, 28].filter(d => Math.abs(d - todayDay) >= 2),
-    [todayDay]
+function symptomMetaRangeToToday(range = 'half'){
+  const meta = SYMPTOM_RANGE_META[range] || SYMPTOM_RANGE_META.half;
+  const text = meta.dateText || '';
+  const matched = text.match(/^(.+?)至/);
+  return matched ? (matched[1] + '–今天') : text;
+}
+
+/** 终极方案近半年：更饱满的周期叠加占比（大圈/小圈更明显） */
+function buildUltimateOverlayRows(range = 'half'){
+  const cycleCount = SYMPTOM_OVERLAY_RANGE_CYCLES[range] || SYMPTOM_OVERLAY_RANGE_CYCLES.half;
+  const density = 0.95;
+  // 额外补一点零散弱信号，让叠加更密、大小圈层次更全
+  const sparseness = {
+    back:[6, 8, 12, 18, 20],
+    cramp:[6, 22, 26],
+    tired:[8, 12, 14],
+    breast:[8, 14, 16, 19],
+    acne:[1, 8, 12, 16, 28],
+    diarrhea:[8, 14, 22],
+    head:[1, 5, 9, 16, 21, 25, 28],
+    sleep:[4, 12, 16, 22, 24],
+  };
+  return SYMPTOM_ROW_ORDER
+    .filter(key => SYMPTOM_OVERLAY_DEMO_KEYS.includes(key))
+    .map(key=>{
+      const base = demoOverlayRatioPattern(key).slice();
+      (sparseness[key] || []).forEach(day=>{
+        const i = day - 1;
+        if(i >= 0 && i < base.length && base[i] < 0.22) base[i] = 0.22;
+      });
+      const ratios = base.map(r => {
+        const scaled = r * density;
+        if(scaled < 0.05) return 0;
+        return Math.min(1, scaled);
+      });
+      const hits = ratios.map(r => Math.max(r > 0 ? 1 : 0, Math.round(r * cycleCount)));
+      const total = hits.reduce((sum, n)=>sum + n, 0);
+      return {
+        key,
+        label:(SYMPTOM_SCATTER_DEFS[key] || {}).label || key,
+        ratios: hits.map(n => n / Math.max(1, cycleCount)),
+        total,
+      };
+    })
+    .filter(row => row.total > 0)
+    .slice(0, 6);
+}
+
+function SymptomUltimateCycleCard({range = 'd30'}){
+  const isDaily = range === 'd30';
+  const overlayRows = React.useMemo(()=>buildUltimateOverlayRows('half'), []);
+  const cycleToToday = WEIGHT_CYCLE_START.getFullYear() + '年'
+    + (WEIGHT_CYCLE_START.getMonth() + 1) + '月'
+    + WEIGHT_CYCLE_START.getDate() + '日–今天';
+  const title = isDaily ? '本周期症状与激素变化' : '症状与激素变化';
+  const subtitle = isDaily ? cycleToToday : symptomMetaRangeToToday('half');
+  const insight = isDaily ? (
+    <>你在<b>月经期</b>记录了腹痛、腹泻，进入<b>黄体期</b>后乳胀、粉刺记录更多，这与<b>孕激素</b>上升阶段相符。提前了解阶段规律，可以更好安排休息与缓解。</>
+  ) : (
+    <>腹痛、腰酸更常落在月经期前几天；乳胀、疲惫则在黄体期末更明显，整体与<b>雌激素 / 孕激素</b>起伏节奏一致。头痛仍较分散，暂看不出稳定周期规律。</>
   );
-  const cycleSubtitle = '近 ' + cycleCount + ' 个周期';
-  // 图例只做示意，不还原真实气泡大小
-  const legendLevels = [
-    {d:5, fill:'rgba(255,77,136,0.35)'},
-    {d:7, fill:'rgba(255,77,136,0.48)'},
-    {d:9, fill:'rgba(255,77,136,0.62)'},
-  ];
-  const insightItems = [
-    {
-      key:'link',
-      label:'周期关联',
-      text:<>腹痛、腰酸多集中在月经期前几天；乳胀、疲惫更常落在黄体期末。近{cycleCount}个周期里，这类节律大约出现了 <b>4–5</b> 次。</>,
-    },
-    {
-      key:'trait',
-      label:'出现特点',
-      text:<>腹痛往往在月经来潮当天最明显，随后几天减弱；乳胀则从黄体中后段逐渐加重，接近下次月经前达到高峰。</>,
-    },
-    {
-      key:'recent',
-      label:'近期变化',
-      text:<>近 2 个周期，黄体期的疲惫天数略有增加；头痛仍较分散，暂看不出稳定的周期规律。</>,
-    },
-    {
-      key:'co',
-      label:'症状共现',
-      text:<>月经期腹痛常与腰酸、腹泻同天出现；黄体期末乳胀更易和疲惫、失眠一起出现，可当作一组经前信号。</>,
-    },
-    {
-      key:'watch',
-      label:'值得留意',
-      tone:'is-watch',
-      text:<>你当前约在排卵附近。按既往规律，未来 1 周乳胀、疲惫可能逐渐增多；若腹痛提前加重，可留意是否接近下次月经。</>,
-    },
-  ];
   return (
     <ReviewDetailSectionCard
       iconClass="is-symptom"
       icon={<ReviewCyclePhaseIcon/>}
-      title="症状与月经周期"
-      subtitle={cycleSubtitle}
-      className="review-symptom-ultimate-cycle-card"
+      title={title}
+      subtitle={subtitle}
+      className="review-symptom-ultimate-cycle-card review-love-mini-card review-love-cycle-combined"
     >
-      <div
-        className="sy-phase is-ultimate-cycle"
-        style={{
-          '--sy-phase-label':labelW + 'px',
-          '--sy-phase-row':rowH + 'px',
-        }}
-      >
-        <div className="sy-phase-body">
-          <div className="sy-phase-yaxis" aria-hidden="true">
-            {showRows.map(row=>(
-              <span key={row.key}>{row.label}</span>
-            ))}
-          </div>
-          <div className="sy-phase-plot-wrap">
-            <div className="sy-ultimate-today-head" aria-hidden="true">
-              <span
-                className="sy-ultimate-today-label"
-                style={{left:todayLeftPct + '%'}}
-              >今天</span>
-            </div>
-            <div
-              className="sy-phase-plot"
-              role="img"
-              aria-label="症状与月经周期分布"
-              style={{
-                height:plotH + 'px',
-                gridTemplateColumns:'repeat(' + days + ', minmax(0, 1fr))',
-                gridTemplateRows:'repeat(' + showRows.length + ', var(--sy-phase-row))',
-              }}
-            >
-              {phases.map(ph=>{
-                const span = ph.end - ph.start + 1;
-                return (
-                  <div
-                    key={'bg-' + ph.key}
-                    className="sy-phase-col-bg"
-                    style={{background:ph.bg, gridColumn:ph.start + ' / span ' + span, gridRow:'1 / -1'}}
-                    aria-hidden="true"
-                  />
-                );
-              })}
-              {showRows.map((row, rowIndex)=>(
-                <React.Fragment key={row.key}>
-                  {row.hits.map((hits, index)=>{
-                    const style = ultimateCycleBubbleStyle(row.ratios[index]);
-                    return (
-                      <div
-                        key={row.key + '-' + (index + 1)}
-                        className={'sy-phase-cell' + (style ? ' is-on' : '')}
-                        style={{gridColumn:index + 1, gridRow:rowIndex + 1}}
-                        aria-hidden="true"
-                      >
-                        <i className="sy-phase-base" aria-hidden="true"/>
-                        {style ? (
-                          <span
-                            className="sy-phase-dot"
-                            style={{
-                              width:style.d + 'px',
-                              height:style.d + 'px',
-                              background:style.fill,
-                              zIndex:style.z,
-                            }}
-                          />
-                        ) : null}
-                      </div>
-                    );
-                  })}
-                </React.Fragment>
-              ))}
-              <i
-                className="sy-ultimate-today-line"
-                style={{left:todayLeftPct + '%'}}
-                aria-hidden="true"
-              />
-            </div>
-            <div className="sy-phase-day-ticks" aria-hidden="true">
-              {tickDays.map(day=>(
-                <span key={day} style={{left:((day - 0.5) / days) * 100 + '%'}}>{'D' + day}</span>
-              ))}
-            </div>
-            <div className="sy-phase-xlabels" aria-hidden="true">
-              {phases.map(ph=>{
-                const span = ph.end - ph.start + 1;
-                return <span key={ph.key} style={{color:ph.color, flex:span}}>{ph.label}</span>;
-              })}
-            </div>
-          </div>
-        </div>
-        <div className="sy-heat-legend sy-ultimate-cycle-legend" aria-hidden="true">
-          <span>较少周期</span>
-          {legendLevels.map((item, index)=>(
-            <i
-              key={index}
-              style={{
-                width:item.d + 'px',
-                height:item.d + 'px',
-                borderRadius:'50%',
-                background:item.fill,
-              }}
-            />
-          ))}
-          <span>较多周期</span>
-        </div>
-      </div>
-      <div className="sy-ultimate-cycle-insight">
-        <div className="sy-ultimate-cycle-insight-list">
-          {insightItems.map(item=>(
-            <div
-              key={item.key}
-              className={'sy-ultimate-cycle-insight-item' + (item.tone ? ' ' + item.tone : '')}
-            >
-              <span className="sy-ultimate-cycle-insight-label">{item.label}</span>
-              <p className="sy-ultimate-cycle-insight-copy">{item.text}</p>
-            </div>
-          ))}
-        </div>
+      <div className="review-love-cycle-block review-mood-traj-block">
+        <SymptomPhaseDistChart overlay={!isDaily} rows={isDaily ? undefined : overlayRows}/>
+        <div className="review-love-insight">{insight}</div>
       </div>
     </ReviewDetailSectionCard>
   );
@@ -15585,29 +15480,30 @@ function SymptomTrendSummary({range = 'd30', longChart = 'month', onOpenCycleSta
   );
 }
 
-function SymptomPhaseDistChart({expanded = false, showHormone = true, showPhaseLabels = false, rows} = {}){
+function SymptomPhaseDistChart({expanded = false, showHormone = true, showPhaseLabels = false, rows, overlay = false} = {}){
   const trajRows = rows || SYMPTOM_TRAJ_ROWS;
-  const uid = (expanded ? 'Exp' : '') + (showHormone ? '' : 'Solo');
+  const uid = (expanded ? 'Exp' : '') + (overlay ? 'Ov' : '') + (showHormone ? '' : 'Solo');
   const W = expanded ? 760 : 360;
-  const H = showHormone ? 300 : (expanded ? 220 : 188);
+  const H = showHormone ? (overlay ? 348 : 300) : (expanded ? 220 : 188);
   const softR = expanded ? 1.6 : 1.2;
   const activeR = expanded ? 5 : 4.2;
-  const padL = Math.ceil(activeR) + 6;
-  const padR = Math.ceil(activeR) + 8;
+  const overlayMaxR = expanded ? 11 : 9.2;
+  const padL = Math.ceil(overlay ? overlayMaxR : activeR) + 6;
+  const padR = Math.ceil(overlay ? overlayMaxR : activeR) + 8;
   const padT = showHormone ? 36 : 14;
   const padB = 26;
   const x0 = padL, x1 = W - padR;
   const plotW = x1 - x0;
   const dayW = plotW / (MOOD_TRAJ_DAYS - 1);
   const topAreaTop = padT;
-  const topAreaBottom = showHormone ? 156 : (H - padB);
-  const hormoneTop = 176;
+  const topAreaBottom = showHormone ? (overlay ? 192 : 156) : (H - padB);
+  const hormoneTop = overlay ? 212 : 176;
   const hormoneBottom = H - padB;
   const plotBottom = showHormone ? hormoneBottom : topAreaBottom;
   const X = day => x0 + ((day - 1) / (MOOD_TRAJ_DAYS - 1)) * plotW;
   const phaseLeft = ph => X(ph.start) - (ph.start === 1 ? 0 : dayW / 2);
   const phaseRight = ph => X(ph.end) + (ph.end === MOOD_TRAJ_DAYS ? 0 : dayW / 2);
-  const rowH = (topAreaBottom - topAreaTop) / trajRows.length;
+  const rowH = (topAreaBottom - topAreaTop) / Math.max(1, trajRows.length);
   const rowY = index => topAreaTop + rowH * (index + 0.5);
   const HY = v => hormoneTop + (1 - Math.max(0, Math.min(1, v))) * (hormoneBottom - hormoneTop);
   const days = [];
@@ -15627,8 +15523,11 @@ function SymptomPhaseDistChart({expanded = false, showHormone = true, showPhaseL
     top:rowY(index),
   }));
   const midY = (topAreaBottom + hormoneTop) / 2;
+  const ariaText = overlay
+    ? '近半年症状叠加与激素轨迹'
+    : (showHormone ? '本周期症状分布与激素轨迹' : '症状分布散点图');
   return (
-    <div className={'review-mood-traj review-symptom-traj' + (expanded ? ' is-expanded' : '') + (showHormone ? '' : ' is-scatter-only')}>
+    <div className={'review-mood-traj review-symptom-traj' + (expanded ? ' is-expanded' : '') + (showHormone ? '' : ' is-scatter-only') + (overlay ? ' is-overlay' : '')}>
       <div className="review-mood-traj-plot">
         <div className="review-mood-traj-yaxis review-symptom-traj-yaxis" aria-hidden="true">
           {yAxisTicks.map(item=>(
@@ -15637,7 +15536,7 @@ function SymptomPhaseDistChart({expanded = false, showHormone = true, showPhaseL
         </div>
         <div className="review-mood-traj-scroll" aria-label="左右滑动查看症状分布">
           <div className="review-mood-traj-canvas">
-            <svg viewBox={'0 0 ' + W + ' ' + H} preserveAspectRatio="xMidYMid meet" role="img" aria-label={showHormone ? '本周期症状分布与激素轨迹' : '症状分布散点图'}>
+            <svg viewBox={'0 0 ' + W + ' ' + H} preserveAspectRatio="xMidYMid meet" role="img" aria-label={ariaText}>
               {showHormone ? (
                 <defs>
                   <linearGradient id={'symptomTrajE2Fill' + uid} x1="0" y1="0" x2="0" y2="1">
@@ -15672,10 +15571,37 @@ function SymptomPhaseDistChart({expanded = false, showHormone = true, showPhaseL
               <g>
                 {trajRows.map((row, rowIndex)=>{
                   const y = rowY(rowIndex);
-                  const active = new Set(row.days);
+                  const active = overlay ? null : new Set(row.days || []);
                   return (
                     <g key={row.key}>
                       {days.map(day=>{
+                        if(overlay){
+                          const ratio = (row.ratios && row.ratios[day - 1]) || 0;
+                          if(!ratio || ratio <= 0){
+                            return (
+                              <circle
+                                key={row.key + '-' + day}
+                                cx={X(day)}
+                                cy={y}
+                                r={softR}
+                                fill={SYMPTOM_TRAJ_DOT_SOFT}
+                              />
+                            );
+                          }
+                          const level = SYMPTOM_OVERLAY_BUBBLE_LEVELS.find(item => ratio <= item.max)
+                            || SYMPTOM_OVERLAY_BUBBLE_LEVELS[SYMPTOM_OVERLAY_BUBBLE_LEVELS.length - 1];
+                          // DOM 档位直径 5–18 → SVG 半径约 2.4–9.2，拉开大小圈
+                          const r = Math.min(overlayMaxR, Math.max(2.2, level.d * 0.52));
+                          return (
+                            <circle
+                              key={row.key + '-' + day}
+                              cx={X(day)}
+                              cy={y}
+                              r={r}
+                              fill={'rgba(255,77,136,' + level.alpha + ')'}
+                            />
+                          );
+                        }
                         const on = active.has(day);
                         return (
                           <circle
@@ -15710,7 +15636,7 @@ function SymptomPhaseDistChart({expanded = false, showHormone = true, showPhaseL
                     fontSize="9"
                     fill="rgba(0,0,0,0.35)"
                     fontFamily="PingFang SC, -apple-system, sans-serif"
-                  >激素解读</text>
+                  >激素水平（示意）</text>
                 </>
               ) : null}
 
@@ -15734,7 +15660,11 @@ function SymptomPhaseDistChart({expanded = false, showHormone = true, showPhaseL
         </div>
       </div>
       {showHormone && !expanded ? (
-        <div className="review-mood-traj-legend review-symptom-traj-legend" aria-hidden="true">
+        <div className="review-mood-traj-legend review-symptom-traj-legend is-with-phase" aria-hidden="true">
+          <span><i className="is-period"/>月经期</span>
+          <span><i className="is-phase" style={{background:'#22B487'}}/>卵泡期</span>
+          <span><i className="is-phase" style={{background:'#9A6FD4'}}/>排卵期</span>
+          <span><i className="is-phase" style={{background:'#D4A017'}}/>黄体期</span>
           <span><i className="is-e2"/>雌激素 E2</span>
           <span><i className="is-p4"/>孕激素 P4</span>
         </div>
@@ -15747,6 +15677,83 @@ function SymptomPhaseDistChart({expanded = false, showHormone = true, showPhaseL
           <span><i className="is-phase" style={{background:'#D4A017'}}/>黄体期</span>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** 激素示意条：与本周期结构一致，可挂在叠加气泡图下方 */
+function SymptomHormoneSchematicStrip({uid = 'Strip'}){
+  const W = 360, H = 108;
+  const padL = 8, padR = 8, padT = 10, padB = 22;
+  const x0 = padL, x1 = W - padR;
+  const plotW = x1 - x0;
+  const dayW = plotW / (MOOD_TRAJ_DAYS - 1);
+  const hormTop = padT;
+  const hormBot = H - padB;
+  const X = day => x0 + ((day - 1) / (MOOD_TRAJ_DAYS - 1)) * plotW;
+  const phaseLeft = ph => X(ph.start) - (ph.start === 1 ? 0 : dayW / 2);
+  const phaseRight = ph => X(ph.end) + (ph.end === MOOD_TRAJ_DAYS ? 0 : dayW / 2);
+  const HY = v => hormTop + (1 - Math.max(0, Math.min(1, v))) * (hormBot - hormTop);
+  const days = [];
+  for(let d = 1; d <= MOOD_TRAJ_DAYS; d++) days.push(d);
+  const e2Pts = days.map(d => ({x:X(d), y:HY(moodTrajEstrogen(d))}));
+  const p4Pts = days.map(d => ({x:X(d), y:HY(moodTrajProgesterone(d))}));
+  const e2Line = moodTrajSmoothLine(e2Pts);
+  const p4Line = moodTrajSmoothLine(p4Pts);
+  const toArea = (line, arr, baseY)=>{
+    const last = arr[arr.length - 1];
+    const first = arr[0];
+    return line + ' L ' + last.x.toFixed(2) + ' ' + baseY.toFixed(2)
+      + ' L ' + first.x.toFixed(2) + ' ' + baseY.toFixed(2) + ' Z';
+  };
+  return (
+    <div className="sy-ultimate-hormone-strip" aria-hidden="true">
+      <div className="sy-ultimate-hormone-strip-label">激素水平（示意）</div>
+      <svg viewBox={'0 0 ' + W + ' ' + H} preserveAspectRatio="xMidYMid meet" role="img" aria-label="激素水平示意">
+        <defs>
+          <linearGradient id={'symptomStripE2Fill' + uid} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={MOOD_TRAJ_E2} stopOpacity="0.35"/>
+            <stop offset="1" stopColor={MOOD_TRAJ_E2} stopOpacity="0.02"/>
+          </linearGradient>
+          <linearGradient id={'symptomStripP4Fill' + uid} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={MOOD_TRAJ_P4} stopOpacity="0.32"/>
+            <stop offset="1" stopColor={MOOD_TRAJ_P4} stopOpacity="0.02"/>
+          </linearGradient>
+        </defs>
+        {MOOD_TRAJ_PHASES.map(ph=>{
+          const left = phaseLeft(ph);
+          const right = phaseRight(ph);
+          return (
+            <rect
+              key={'bg-' + ph.key}
+              x={left}
+              y={hormTop}
+              width={Math.max(2, right - left)}
+              height={hormBot - hormTop}
+              fill={ph.bg}
+            />
+          );
+        })}
+        <path d={toArea(e2Line, e2Pts, hormBot)} fill={'url(#symptomStripE2Fill' + uid + ')'}/>
+        <path d={toArea(p4Line, p4Pts, hormBot)} fill={'url(#symptomStripP4Fill' + uid + ')'}/>
+        <path d={e2Line} fill="none" stroke={MOOD_TRAJ_E2} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round"/>
+        <path d={p4Line} fill="none" stroke={MOOD_TRAJ_P4} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round"/>
+        <line x1={x0} y1={hormBot} x2={x1} y2={hormBot} stroke="rgba(0,0,0,0.08)" strokeWidth="1"/>
+        {MOOD_TRAJ_PHASES.map(ph=>{
+          const cx = (phaseLeft(ph) + phaseRight(ph)) / 2;
+          return (
+            <text
+              key={'x-' + ph.key}
+              x={cx}
+              y={H - 6}
+              textAnchor="middle"
+              fontSize="11"
+              fill={ph.color}
+              fontFamily="PingFang SC, -apple-system, sans-serif"
+            >{ph.label}</text>
+          );
+        })}
+      </svg>
     </div>
   );
 }
@@ -15778,10 +15785,11 @@ function SymptomCycleCombinedCard({onExpand}){
 
 function SymptomDetailBody({range, longChart = 'month', onOpenCycleStack}){
   const isUltimate = longChart === 'ultimate';
+  const showUltimateHormone = isUltimate && (range === 'd30' || range === 'half');
   return (
     <div className="review-detail-section-stack">
       <SymptomTrendSummary range={range} longChart={longChart} onOpenCycleStack={onOpenCycleStack}/>
-      {isUltimate && range === 'd30' ? <SymptomUltimateCycleCard/> : null}
+      {showUltimateHormone ? <SymptomUltimateCycleCard range={range}/> : null}
       {!isUltimate && range === 'd30' ? <SymptomTrendDiscovery range={range}/> : null}
     </div>
   );
