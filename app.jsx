@@ -3087,6 +3087,7 @@ function App(){
             setActiveTab(returnTab);
           }}
           symptomLongChart="ultimate"
+          reviewStage={['trying','pregnant'].includes(t.reviewStage) ? t.reviewStage : 'pregnant'}
           shareState={reviewShareState}
           onShareStateChange={setReviewShareState}
           onOpenPartnerPreview={()=>{
@@ -3383,6 +3384,20 @@ function App(){
           />
         </div>
       )}
+      {!window.__STANDALONE_LOCKED_SCENE && window.TweaksPanel ? (
+        <window.TweaksPanel title="Tweaks" defaultOpen>
+          <window.TweakSection label="回顾" />
+          <window.TweakRadio
+            label="回顾模式"
+            value={['trying','pregnant'].includes(t.reviewStage) ? t.reviewStage : 'pregnant'}
+            options={[
+              {value:'trying', label:'备孕回顾'},
+              {value:'pregnant', label:'怀孕回顾'},
+            ]}
+            onChange={(v)=>setTweak('reviewStage', v)}
+          />
+        </window.TweaksPanel>
+      ) : null}
     </>
   );
 }

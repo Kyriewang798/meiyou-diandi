@@ -620,7 +620,7 @@ function ReviewSampleMark(){
   );
 }
 
-function ReviewOverviewCard({title, iconClass, icon, status, trendPrefix, trendText, metricLabel, value, valueText, unit, chart, cardClass='', sample=false, onOpen}){
+function ReviewOverviewCard({title, iconClass, icon, status, trendPrefix, trendText, metricLabel, value, valueText, unit, metricNote, chart, cardClass='', sample=false, onOpen}){
   const isActionable = typeof onOpen === 'function';
   const handleKeyDown = event=>{
     if(!isActionable) return;
@@ -653,6 +653,7 @@ function ReviewOverviewCard({title, iconClass, icon, status, trendPrefix, trendT
         <div className="review-overview-metric">
           <span>{metricLabel}</span>
           <strong>{value}{unit ? <small>{unit}</small> : null}</strong>
+          {metricNote ? <em className="review-overview-note">{metricNote}</em> : null}
         </div>
         <div className="review-overview-trend">
           {showTrendLabel ? (
@@ -4209,10 +4210,30 @@ function ReviewPeriodOverview({
   onOpenLove,
   onOpenSymptom,
   onOpenStool,
+  onOpenOvulation,
+  onOpenGolden,
+  onOpenHormone,
+  onOpenPregWeight,
+  onOpenPregGlucose,
+  onOpenPregFetal,
+  variant = 'period',
 }){
+  const isTrying = variant === 'trying';
+  if(variant === 'pregnant'){
+    return (
+      <div className="review-overview-list is-pregnant-overview">
+        <PregnancyReviewOverview onOpenHormone={onOpenHormone} onOpenPregWeight={onOpenPregWeight} onOpenPregGlucose={onOpenPregGlucose} onOpenPregFetal={onOpenPregFetal}/>
+        <ReviewMoreFoot/>
+      </div>
+    );
+  }
   return (
-    <div className={'review-overview-list' + (isSample ? ' is-sample-overview' : '')}>
+    <div className={'review-overview-list' + (isSample ? ' is-sample-overview' : '') + (isTrying ? ' is-trying-overview' : '')}>
       {isSample ? <PeriodHealthOverviewCard sample/> : null}
+      {isTrying ? (<>
+        <GoldenPeriodOverviewCard sample={isSample} onOpen={onOpenGolden}/>
+        <PeriodHealthOverviewCard/>
+      </>) : null}
       <ReviewOverviewCard
         title="月经周期"
         iconClass="is-cycle"
@@ -4227,6 +4248,7 @@ function ReviewPeriodOverview({
         chart={<ReviewOverviewBars values={[30,32,25,30,27,22]} color="#ff6599" softColor="#ffb1cb"/>}
         onOpen={onOpenCycle}
       />
+      {isTrying ? <OvulationStripOverviewCard sample={isSample} onOpen={onOpenOvulation}/> : null}
       <WeightPeriodOverviewCard
         phase={weightManagePhase}
         sample={isSample}
@@ -4259,6 +4281,7 @@ function ReviewPeriodOverview({
         chart={<ReviewOverviewBars values={[1520,1280,1490,1760,1500,1450,1190]} color="#ff8b68" softColor="#ff8b68"/>}
         onOpen={onOpenDiet}
       />
+      {!isTrying ? (<>
       <ReviewOverviewCard
         title="症状"
         iconClass="is-symptom"
@@ -4323,6 +4346,2695 @@ function ReviewPeriodOverview({
         chart={<ReviewOverviewBars values={[1,1,0,1,0,1,0]} color="#ae7a47" softColor="#d4b18e"/>}
         onOpen={onOpenStool}
       />
+      </>) : null}
+      {isTrying ? <ReviewMoreFoot/> : null}
+    </div>
+  );
+}
+
+/* ===== 排卵试纸（备孕回顾） ===== */
+function ReviewOvulationStripIcon(){
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="8" y="2.5" width="8" height="19" rx="3"/>
+      <path d="M8 8h8M11.5 12v4"/>
+    </svg>
+  );
+}
+
+// 弱阳 < 40 ≤ 阳 < 60 ≤ 强阳；test 为试纸 T 线深浅
+const OV_STRIP_LEVELS = {
+  weak:{label:'弱阳', bar:'#F7A8C3', pill:'#F7A8C3', test:0.28},
+  pos:{label:'阳', bar:'#FF4D88', pill:'#FF7AA6', test:0.5},
+  strong:{label:'强阳', bar:'#E0386F', pill:'#DD4E86', test:0.88},
+};
+
+function ovStripLevel(lh){
+  return lh >= 60 ? 'strong' : (lh >= 40 ? 'pos' : 'weak');
+}
+
+// 周期阶段（沿用症状图的阶段配色）；from/to 为 window 下标
+const OV_PHASE_STYLE = {
+  '卵泡期':{color:'#22B487', bg:'rgba(0,204,153,0.05)'},
+  '易孕期':{color:'#9A6FD4', bg:'rgba(179,136,232,0.08)'},
+  '排卵期':{color:'#9A6FD4', bg:'rgba(179,136,232,0.14)'},
+  '黄体期':{color:'#D4A017', bg:'rgba(255,185,71,0.06)'},
+};
+
+const OV_STRIP_CYCLES = [
+  {
+    key:'prev2',
+    label:'10.16–10.29',
+    rangeText:'10月16日–10月29日',
+    phases:[{label:'卵泡期', from:0, to:1}, {label:'易孕期', from:2, to:3}, {label:'排卵期', from:4, to:4}, {label:'黄体期', from:5, to:6}],
+    window:[
+      {date:'10/23', day:8}, {date:'10/24', day:9}, {date:'10/25', day:10}, {date:'10/26', day:11},
+      {date:'10/27', day:12}, {date:'10/28', day:13}, {date:'10/29', day:14},
+    ],
+    records:[
+      {date:'10/23', day:8, time:'10:00', lh:12},
+      {date:'10/24', day:9, time:'10:30', lh:28},
+      {date:'10/25', day:10, time:'09:50', lh:42},
+      {date:'10/26', day:11, time:'14:20', lh:55},
+      {date:'10/26', day:11, time:'21:00', lh:68},
+      {date:'10/27', day:12, time:'16:00', lh:36},
+      {date:'10/29', day:14, time:'13:30', lh:18},
+    ],
+  },
+  {
+    key:'prev',
+    label:'10.30–11.17',
+    rangeText:'10月30日–11月17日',
+    phases:[{label:'卵泡期', from:0, to:1}, {label:'易孕期', from:2, to:3}, {label:'排卵期', from:4, to:4}, {label:'黄体期', from:5, to:6}],
+    window:[
+      {date:'11/8', day:10}, {date:'11/9', day:11}, {date:'11/10', day:12}, {date:'11/11', day:13},
+      {date:'11/12', day:14}, {date:'11/13', day:15}, {date:'11/14', day:16},
+    ],
+    records:[
+      {date:'11/8', day:10, time:'08:30', lh:15},
+      {date:'11/9', day:11, time:'09:10', lh:20},
+      {date:'11/9', day:11, time:'20:00', lh:30},
+      {date:'11/10', day:12, time:'15:30', lh:38},
+      {date:'11/11', day:13, time:'11:20', lh:62},
+      {date:'11/11', day:13, time:'19:40', lh:58},
+      {date:'11/12', day:14, time:'14:00', lh:48},
+      {date:'11/13', day:15, time:'10:15', lh:25},
+    ],
+  },
+  {
+    key:'current',
+    label:'当前周期',
+    rangeText:'11月18日至今天',
+    phases:[{label:'卵泡期', from:0, to:2}, {label:'易孕期', from:3, to:5}, {label:'排卵期', from:6, to:6}],
+    window:[
+      {date:'11/25', day:8}, {date:'11/26', day:9}, {date:'11/27', day:10}, {date:'11/28', day:11},
+      {date:'11/29', day:12}, {date:'11/30', day:13}, {date:'12/1', day:14, today:true},
+    ],
+    records:[
+      {date:'11/25', day:8, time:'10:20', lh:10},
+      {date:'11/26', day:9, time:'09:40', lh:20},
+      {date:'11/26', day:9, time:'21:30', lh:25},
+      {date:'11/28', day:11, time:'14:05', lh:30},
+      {date:'11/28', day:11, time:'20:10', lh:35},
+      {date:'11/29', day:12, time:'16:15', lh:45},
+      {date:'11/30', day:13, time:'11:55', lh:65},
+      {date:'11/30', day:13, time:'15:45', lh:75},
+      {date:'12/1', day:14, time:'15:02', lh:45},
+    ],
+  },
+];
+
+/** 同日多次检测取最高 LH 参考值 */
+function ovStripModel(cycle){
+  const maxByDate = {};
+  cycle.records.forEach(r=>{ maxByDate[r.date] = Math.max(maxByDate[r.date] || 0, r.lh); });
+  const days = cycle.window.map(w=>({...w, lh:maxByDate[w.date] || 0}));
+  const latest = cycle.records[cycle.records.length - 1];
+  const peak = cycle.records.reduce((m, r)=>Math.max(m, r.lh), 0);
+  // 记录列表倒序：最新的在最上面
+  const ordered = cycle.records.slice().reverse();
+  const rows = ordered.map((r, i)=>({
+    ...r,
+    showDate: i === 0 || ordered[i - 1].date !== r.date,
+  }));
+  return {days, latest, peak, count:cycle.records.length, rows, phases:cycle.phases};
+}
+
+function OvulationStripMiniChart({days}){
+  const W = 158, H = 48, gap = 10;
+  const barW = (W - gap * (days.length - 1)) / days.length;
+  const max = Math.max(...days.map(d=>d.lh), 1);
+  return (
+    <svg viewBox={'0 0 ' + W + ' ' + H} preserveAspectRatio="none" role="img" aria-label="当前周期LH值柱状图">
+      {days.map((d, index)=>{
+        if(!d.lh) return null;
+        const height = Math.max(12, d.lh / max * 42);
+        return <rect
+          key={d.date}
+          x={index * (barW + gap)}
+          y={H - height}
+          width={barW}
+          height={height}
+          rx={barW / 2}
+          fill={OV_STRIP_LEVELS[ovStripLevel(d.lh)].bar}
+        />;
+      })}
+    </svg>
+  );
+}
+
+function OvulationStripOverviewCard({sample=false, onOpen}){
+  const model = React.useMemo(()=>ovStripModel(OV_STRIP_CYCLES[OV_STRIP_CYCLES.length - 1]), []);
+  const level = OV_STRIP_LEVELS[ovStripLevel(model.latest.lh)];
+  return (
+    <ReviewOverviewCard
+      title="排卵试纸"
+      iconClass="is-ovstrip"
+      icon={<ReviewOvulationStripIcon/>}
+      cardClass="is-ovstrip-l1"
+      trendPrefix="当前周期最高"
+      trendText={'LH ' + model.peak}
+      metricLabel="最新记录"
+      value={level.label}
+      unit={'LH ' + model.latest.lh}
+      sample={sample}
+      chart={<OvulationStripMiniChart days={model.days}/>}
+      onOpen={onOpen}
+    />
+  );
+}
+
+const OV_STRIP_Y_TICKS = [80, 60, 40, 20, 0];
+
+function OvulationStripChart({days, showCycleRow=true, loveDates=null, phases=null, showAxisTitle=true, selectedDate=null, onSelect=null}){
+  const maxY = 80;
+  const plotH = 132;
+  return (
+    <div className={'ov-strip-chart' + (showAxisTitle ? '' : ' is-no-title')} style={{'--ov-plot-h':plotH + 'px'}} role="img" aria-label="LH值柱状图">
+      {showAxisTitle ? <div className="ov-strip-axis-title">LH值</div> : null}
+      <div className="ov-strip-chart-plot">
+        <div className="ov-strip-yaxis" aria-hidden="true">
+          {OV_STRIP_Y_TICKS.map(tick=>(
+            <span key={tick} style={{bottom:(tick / maxY * 100) + '%'}}>{tick}</span>
+          ))}
+        </div>
+        <div className="ov-strip-plot">
+          {phases ? phases.map(ph=>(
+            <i
+              key={ph.label}
+              className="ov-strip-phase-bg"
+              style={{left:(ph.from / days.length * 100) + '%', width:((ph.to - ph.from + 1) / days.length * 100) + '%', background:OV_PHASE_STYLE[ph.label].bg}}
+              aria-hidden="true"
+            />
+          )) : null}
+          {OV_STRIP_Y_TICKS.map(tick=>(
+            <i
+              key={tick}
+              className={'ov-strip-grid' + (tick === 0 ? ' is-base' : '')}
+              style={{bottom:(tick / maxY * 100) + '%'}}
+              aria-hidden="true"
+            />
+          ))}
+          <div className="ov-strip-cols" style={{gridTemplateColumns:'repeat(' + days.length + ', minmax(0, 1fr))'}}>
+            {days.map((d, index)=>{
+              const level = d.lh ? OV_STRIP_LEVELS[ovStripLevel(d.lh)] : null;
+              return (
+                <div
+                  className={'ov-strip-col' + (onSelect ? ' is-selectable' : '') + (selectedDate === d.date ? ' is-selected' : '')}
+                  key={d.date}
+                  role={onSelect ? 'button' : undefined}
+                  tabIndex={onSelect ? 0 : undefined}
+                  aria-pressed={onSelect ? selectedDate === d.date : undefined}
+                  onClick={onSelect ? ()=>onSelect(d.date) : undefined}
+                  onKeyDown={onSelect ? (event=>{ if(event.key === 'Enter' || event.key === ' '){ event.preventDefault(); onSelect(d.date); } }) : undefined}
+                >
+                  {onSelect && selectedDate === d.date ? (
+                    <div
+                      className={'ov-strip-tip' + (index === 0 ? ' is-start' : (index === days.length - 1 ? ' is-end' : ''))}
+                      style={{bottom:(plotH + 6) + 'px', '--tip-line':(level ? Math.max(8, plotH - Math.max(20, d.lh / maxY * plotH) + 6) : 12) + 'px'}}
+                      role="status"
+                    >
+                      {level ? <b>{level.label}<i>LH {d.lh}</i></b> : <b className="is-empty">无检测</b>}
+                      <span>{d.today ? '今天' : d.date}</span>
+                    </div>
+                  ) : null}
+                  {level ? (
+                    <div
+                      className="ov-strip-bar"
+                      style={{height:Math.max(20, d.lh / maxY * plotH) + 'px', background:level.bar}}
+                      aria-label={d.date + ' LH' + d.lh + ' ' + level.label}
+                    >
+                      <span>{level.label}</span>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      {loveDates ? (
+        <div className="ov-strip-xrow is-love" aria-hidden="true">
+          <b>爱爱</b>
+          <div className="ov-strip-xcells" style={{gridTemplateColumns:'repeat(' + days.length + ', minmax(0, 1fr))'}}>
+            {days.map(d=>(
+              <span key={d.date}>{loveDates.includes(d.date) ? <ReviewGoldenHeart/> : null}</span>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      <div className="ov-strip-xrow" aria-hidden="true">
+        <b/>
+        <div className="ov-strip-xcells" style={{gridTemplateColumns:'repeat(' + days.length + ', minmax(0, 1fr))'}}>
+          {days.map(d=>(
+            <span key={d.date} className={(d.today ? 'is-today' : '') + (selectedDate === d.date ? ' is-selected' : '')}>{d.today ? '今天' : d.date}</span>
+          ))}
+        </div>
+      </div>
+      {phases ? (
+        <div className="ov-strip-xrow is-phase" aria-hidden="true">
+          <b/>
+          <div className="ov-strip-xcells" style={{gridTemplateColumns:'repeat(' + days.length + ', minmax(0, 1fr))'}}>
+            {phases.map(ph=>(
+              <span key={ph.label} style={{gridColumn:(ph.from + 1) + ' / ' + (ph.to + 2), color:OV_PHASE_STYLE[ph.label].color}}>{ph.label}</span>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {showCycleRow && !phases ? (<div className="ov-strip-xrow" aria-hidden="true">
+        <b>周期</b>
+        <div className="ov-strip-xcells" style={{gridTemplateColumns:'repeat(' + days.length + ', minmax(0, 1fr))'}}>
+          {days.map(d=>(
+            <span key={d.date} className={d.today ? 'is-today' : ''}>{d.day}</span>
+          ))}
+        </div>
+      </div>) : null}
+    </div>
+  );
+}
+
+function OvulationStripRecords({rows}){
+  return (
+    <div className="ov-strip-records">
+      {rows.map((row, index)=>{
+        const level = OV_STRIP_LEVELS[ovStripLevel(row.lh)];
+        return (
+          <div className="ov-strip-record" key={row.date + '-' + row.time + '-' + index}>
+            <div className="ov-strip-record-meta">
+              {row.showDate ? (<><b>{row.date}</b><span>第{row.day}天</span></>) : null}
+            </div>
+            <div
+              className="ov-strip-record-strip"
+              style={{'--ov-test-alpha':level.test}}
+              aria-label={row.date + ' ' + row.time + ' ' + level.label + ' LH' + row.lh}
+            >
+              <span className="ov-strip-record-time">{row.time}</span>
+              <span className="ov-strip-record-body" aria-hidden="true">
+                <i className="ov-strip-record-block"/>
+                <em>MAX</em>
+                <i className="ov-strip-record-line is-test"/>
+                <i className="ov-strip-record-line is-control"/>
+              </span>
+              <span className="ov-strip-record-result" style={{background:level.pill}}>
+                <b>{level.label}</b>
+                <small>LH{row.lh}</small>
+              </span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function OvulationStripAllRecordsPage({open, onClose}){
+  React.useEffect(()=>{
+    if(!open) return undefined;
+    const handleKeyDown = event=>{ if(event.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', handleKeyDown);
+    return ()=>document.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
+  const rows = React.useMemo(()=>(
+    OV_STRIP_CYCLES.slice().reverse().flatMap(cycle=>cycle.records.slice().reverse())
+  ), []);
+  return (
+    <section
+      className={'review-cycle-detail is-fullscreen-detail review-mood-all-records-page' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label="排卵试纸所有记录"
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <span className="review-detail-title">所有记录</span>
+      </div>
+      <div className="review-detail-content review-mood-all-records-content">
+        <div className="ov-all-cols" aria-hidden="true">
+          <span>日期</span>
+          <span>LH值</span>
+          <span>结果</span>
+        </div>
+        <div className="review-detail-card review-mood-all-records-card ov-all-card">
+          <ul className="ov-all-list">
+            {rows.map((row, index)=>{
+              const level = OV_STRIP_LEVELS[ovStripLevel(row.lh)];
+              return (
+                <li key={row.date + '-' + row.time + '-' + index} className="ov-all-row">
+                  <div className="ov-all-date">
+                    <span>{row.date}</span>
+                    <em>{row.time}</em>
+                  </div>
+                  <span className="ov-all-lh">{row.lh}</span>
+                  <span className="ov-all-result"><b style={{background:level.pill}}>{level.label}</b></span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function OvulationStripDetailPage({open, onClose}){
+  const [cycleKey, setCycleKey] = React.useState('current');
+  const [allOpen, setAllOpen] = React.useState(false);
+  const [selDate, setSelDate] = React.useState(null);
+  const contentRef = React.useRef(null);
+  React.useEffect(()=>{
+    if(open) setCycleKey('current');
+    else setAllOpen(false);
+  }, [open]);
+  React.useLayoutEffect(()=>{
+    const scroller = contentRef.current;
+    if(scroller) scroller.scrollTop = 0;
+  }, [cycleKey]);
+  const cycle = OV_STRIP_CYCLES.find(item=>item.key === cycleKey) || OV_STRIP_CYCLES[OV_STRIP_CYCLES.length - 1];
+  const model = React.useMemo(()=>ovStripModel(cycle), [cycle]);
+  React.useEffect(()=>{
+    const withData = model.days.filter(d=>d.lh);
+    const last = withData[withData.length - 1];
+    setSelDate(last ? last.date : model.days[model.days.length - 1].date);
+  }, [model]);
+  return (
+    <>
+    <section
+      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label="排卵试纸详情"
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <span className="review-detail-title">排卵试纸</span>
+        <button type="button" className="review-detail-all-records" onClick={()=>setAllOpen(true)}>所有记录</button>
+      </div>
+      <div className="review-detail-content review-love-detail-content" ref={contentRef}>
+        <div className="review-love-detail-top">
+          <div className="review-segment is-symptom-range" role="tablist" aria-label="周期">
+            {OV_STRIP_CYCLES.map(item=>(
+              <button
+                key={item.key}
+                type="button"
+                className={cycleKey === item.key ? 'is-active' : ''}
+                aria-selected={cycleKey === item.key}
+                onClick={()=>setCycleKey(item.key)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="review-detail-section-stack">
+          <ReviewDetailSectionCard
+            iconClass="is-ovstrip"
+            icon={<ReviewOvulationStripIcon/>}
+            title="LH变化趋势"
+            subtitle={cycle.rangeText}
+          >
+            <OvulationStripChart days={model.days} showCycleRow={false} phases={model.phases} showAxisTitle={false} selectedDate={selDate} onSelect={setSelDate}/>
+            <div className="review-mood-trend-foot">
+              <div className="review-mood-trend-insight-row review-weight-stat-row ov-strip-stats">
+                <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
+                  <span className="review-mood-trend-record-card-title">最新LH值</span>
+                  <p><b>{model.latest.lh}</b></p>
+                </div>
+                <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
+                  <span className="review-mood-trend-record-card-title">最高LH值</span>
+                  <p><b>{model.peak}</b></p>
+                </div>
+                <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
+                  <span className="review-mood-trend-record-card-title">检测次数</span>
+                  <p><b>{model.count}</b><em>次</em></p>
+                </div>
+              </div>
+            </div>
+          </ReviewDetailSectionCard>
+          <ReviewDetailSectionCard
+            iconClass="is-ovstrip"
+            icon={<ReviewOvulationStripIcon/>}
+            title="排卵试纸记录"
+          >
+            <OvulationStripRecords rows={model.rows}/>
+          </ReviewDetailSectionCard>
+        </div>
+      </div>
+    </section>
+    <OvulationStripAllRecordsPage open={open && allOpen} onClose={()=>setAllOpen(false)}/>
+    </>
+  );
+}
+
+/* ===== 黄金受孕期（备孕回顾，VIP） ===== */
+function ReviewGoldenIcon(){
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3.5l8 5.8-3 9.2H7l-3-9.2z"/>
+      <circle cx="12" cy="12" r="2.2"/>
+    </svg>
+  );
+}
+
+function ReviewGoldenHeart(){
+  return (
+    <svg className="review-golden-heart" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 20.5s-8-4.9-8-11A4.6 4.6 0 0 1 12 6.6 4.6 4.6 0 0 1 20 9.5c0 6.1-8 11-8 11z"/>
+    </svg>
+  );
+}
+
+const GOLDEN_L1_COLS = [
+  {label:'蛋清', bar:24, follicle:true,  love:false, tone:'strong'},
+  {label:'蛋清', bar:30, follicle:true,  love:true,  tone:'deep'},
+  {label:'水状', bar:18, follicle:false, love:true,  tone:'strong'},
+  {label:'稀糊', bar:8, follicle:false, love:true,  tone:'weak'},
+];
+// 体温折线示意（y 越小越高）
+const GOLDEN_L1_LINE = [8, 8, 16, 3];
+
+function GoldenPeriodMiniChart(){
+  const colW = 36;
+  return (
+    <div className="review-golden-mini" role="img" aria-label="黄金受孕期示意：白带、排卵试纸与同房">
+      <i className="review-golden-mini-window" aria-hidden="true"/>
+      <svg className="review-golden-mini-line" viewBox="0 0 144 32" preserveAspectRatio="none" aria-hidden="true">
+        <polyline
+          points={GOLDEN_L1_LINE.map((y, i)=>(i * colW + colW / 2) + ',' + y).join(' ')}
+          fill="none" stroke="#ff7aa6" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"
+        />
+        {GOLDEN_L1_LINE.map((y, i)=>(
+          <circle key={i} cx={i * colW + colW / 2} cy={y} r="2.4" fill="#fff" stroke="#ff7aa6" strokeWidth="1.5"/>
+        ))}
+      </svg>
+      <div className="review-golden-mini-cols">
+        {GOLDEN_L1_COLS.map((col, i)=>(
+          <div className="review-golden-mini-col" key={i}>
+            {col.follicle ? <span className="review-golden-follicle"/> : null}
+            <em className="review-golden-mini-tag">{col.label}</em>
+            <span className={'review-golden-mini-bar is-' + col.tone} style={{height:col.bar + 'px'}}/>
+            <span className="review-golden-mini-heart">{col.love ? <ReviewGoldenHeart/> : null}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function GoldenPeriodOverviewCard({sample=false, onOpen}){
+  const isActionable = typeof onOpen === 'function';
+  return (
+    <article
+      className={'review-overview-card review-golden-l1' + (isActionable ? ' is-actionable' : '') + (sample ? ' is-sample' : '')}
+      role={isActionable ? 'button' : undefined}
+      tabIndex={isActionable ? 0 : undefined}
+      onClick={onOpen}
+      onKeyDown={event=>{
+        if(!isActionable) return;
+        if(event.key === 'Enter' || event.key === ' '){ event.preventDefault(); onOpen(); }
+      }}
+      aria-label={(sample ? '示例数据，' : '') + '黄金受孕期，周期第8天，已更新'}
+    >
+      <header className="review-overview-head">
+        <span className="review-overview-icon is-golden" aria-hidden="true"><ReviewGoldenIcon/></span>
+        <h2>黄金受孕期</h2>
+        <span className="review-health-score-vip" aria-label="VIP">VIP</span>
+        <span className="review-overview-status">已更新</span>
+        <span className="review-overview-chevron" aria-hidden="true"><ReviewChevron/></span>
+      </header>
+      <div className={'review-golden-l1-body' + (sample ? ' is-sample-body' : '')}>
+        <GoldenPeriodMiniChart/>
+        <div className="review-golden-l1-summary">
+          <p className="review-golden-l1-day">周期第 <b>8</b> 天</p>
+          <div className="review-period-health-l1-metric">
+            <span>卵泡结果解读</span>
+            <em className="is-normal">已更新</em>
+          </div>
+          <div className="review-period-health-l1-metric">
+            <span>下次同房时间</span>
+            <em className="is-normal">已更新</em>
+          </div>
+          <button
+            type="button"
+            className="review-period-health-l1-cta"
+            onClick={event=>{ event.stopPropagation(); onOpen?.(); }}
+          >立即查看</button>
+        </div>
+        {sample ? <ReviewSampleMark/> : null}
+      </div>
+    </article>
+  );
+}
+
+const GOLDEN_CHIPS = [
+  {key:'advice', label:'综合建议'},
+  {key:'love', label:'同房建议'},
+  {key:'strip', label:'排卵试纸'},
+  {key:'discharge', label:'白带'},
+  {key:'bbt', label:'基础体温'},
+  {key:'follicle', label:'卵泡监测'},
+];
+
+const GOLDEN_STRIP_TONE = {
+  weak:{label:'弱阳', bg:'#F7A8C3'},
+  pos:{label:'阳', bg:'#FF4D88'},
+  strong:{label:'强阳', bg:'#E0386F'},
+};
+
+/** 每个周期的图表数据：col 为 dates 中的下标 */
+const GOLDEN_CYCLES = [
+  {
+    key:'prev2', label:'10月16日-10月29日', ovKey:'prev2',
+    dates:['10/23', '10/24', '10/25', '10/26', '10/27', '10/28', '10/29'],
+    summary:[
+      {k:'排卵日：', v:'10月27日'},
+      {k:'黄金受孕期：', v:'10月26日-10月27日'},
+    ],
+    intro:'该周期最高LH出现在10月26日，随后排卵。',
+    love:[2, 3],
+    strip:[{col:0, t:10.5, k:'weak'}, {col:1, t:11, k:'weak'}, {col:2, t:10, k:'pos'}, {col:3, t:14.5, k:'pos'}, {col:3, t:21, k:'strong'}, {col:4, t:16, k:'weak'}],
+    discharge:[{col:0, row:0}, {col:1, row:1}, {col:2, row:2}, {col:3, row:3}, {col:4, row:3}, {col:5, row:1}],
+    bbt:[{col:0, v:36.3}, {col:1, v:36.4}, {col:2, v:36.3}, {col:3, v:36.4}, {col:4, v:36.7}, {col:5, v:36.7}, {col:6, v:36.8}],
+    follicle:[{col:2, l:'1.1×1.0', r:'0.9×0.9'}, {col:4, l:'1.8×1.6', r:'1.2×1.1'}],
+    loveNote:'该周期共记录爱爱2次，集中在黄金受孕期前后。',
+    stripNote:'该周期共记录排卵试纸6次，最高出现在10月26日，为强阳。',
+    dischargeNote:'该周期白带在10月26日前后达到蛋清状，之后逐渐变少。',
+    bbtNote:'该周期基础体温在10月27日后明显上升，呈双相。',
+    follicleNote:'该周期共监测2次，10月27日监测到优势卵泡。',
+  },
+  {
+    key:'prev', label:'10月30日-11月17日', ovKey:'prev',
+    dates:['11/8', '11/9', '11/10', '11/11', '11/12', '11/13', '11/14'],
+    summary:[
+      {k:'排卵日：', v:'11月12日'},
+      {k:'黄金受孕期：', v:'11月11日-11月12日'},
+    ],
+    intro:'该周期最高LH出现在11月11日，随后排卵。',
+    love:[2, 3],
+    strip:[{col:0, t:10.5, k:'weak'}, {col:1, t:11, k:'weak'}, {col:1, t:20, k:'weak'}, {col:2, t:15.5, k:'weak'}, {col:3, t:11.3, k:'strong'}, {col:3, t:19.7, k:'pos'}, {col:4, t:14, k:'pos'}, {col:5, t:10.3, k:'weak'}],
+    discharge:[{col:0, row:1}, {col:1, row:2}, {col:2, row:3}, {col:3, row:3}, {col:4, row:1}],
+    bbt:[{col:0, v:36.4}, {col:1, v:36.3}, {col:2, v:36.4}, {col:3, v:36.4}, {col:4, v:36.7}, {col:5, v:36.7}, {col:6, v:36.8}],
+    follicle:[{col:2, l:'1.3×1.2', r:'1.0×0.9'}, {col:3, l:'1.9×1.7', r:'1.1×1.0'}],
+    loveNote:'该周期共记录爱爱2次，集中在黄金受孕期前后。',
+    stripNote:'该周期共记录排卵试纸8次，最高出现在11月11日，为强阳。',
+    dischargeNote:'该周期白带在11月11日前后达到蛋清状，之后逐渐变少。',
+    bbtNote:'该周期基础体温在11月12日后明显上升，呈双相。',
+    follicleNote:'该周期共监测2次，11月11日监测到优势卵泡。',
+  },
+  {
+    key:'current', label:'当前周期', ovKey:'current',
+    dates:['11/29', '11/30', '12/1', '12/2', '12/3', '12/4', '12/5'],
+    todayCol:3,
+    adviceLh:{2:45},
+    summary:[
+      {k:'排卵日：', v:'12月8日（7天后）'},
+      {k:'黄金受孕期：', v:'12月7日-12月9日'},
+    ],
+    love:[],
+    suggestLove:[3, 4, 5],
+    strip:[{col:2, t:16.2, k:'pos'}],
+    suggestStrip:[3, 4, 5, 6],
+    discharge:[],
+    bbt:[{col:2, v:35.95, time:'19:22'}],
+    follicle:[{col:2, l:'2×3', r:'3×2'}],
+  },
+];
+
+function GoldenLegend(){
+  return (
+    <div className="review-golden-legend" aria-hidden="true">
+      <span><i className="is-bbt"/>体温</span>
+      <span><i className="is-strip"/>排卵试纸</span>
+      <span><i className="is-follicle"/>卵泡</span>
+      <span><i className="is-discharge"/>白带</span>
+      <span><ReviewGoldenHeart/>爱爱</span>
+      <span><i className="is-ovday"/>排卵日</span>
+    </div>
+  );
+}
+
+function ReviewGoldenDropIcon(){
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9z"/></svg>;
+}
+function ReviewGoldenThermoIcon(){
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5a2 2 0 0 1 4 0v8.2a4 4 0 1 1-4 0z"/></svg>;
+}
+function ReviewGoldenFollicleIcon(){
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/></svg>;
+}
+function GoldenDashedHeart(){
+  return (
+    <svg className="review-golden-heart is-dashed" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 20.5s-8-4.9-8-11A4.6 4.6 0 0 1 12 6.6 4.6 4.6 0 0 1 20 9.5c0 6.1-8 11-8 11z"/>
+    </svg>
+  );
+}
+
+/** 详情页图表：紫色易孕期底色 + 虚线网格；y/h 均为 px */
+function GoldenGrid({dates, todayCol, h, yTicks = [], lines = [], items = [], overlay = null}){
+  const n = dates.length;
+  return (
+    <div className="gp-chart">
+      <div className="gp-plot" style={{height:h + 'px'}}>
+        <div className="gp-yaxis" aria-hidden="true">
+          {yTicks.map(t=>(
+            <span key={t.text} className={t.cls || ''} style={{top:t.y + 'px'}}>{t.text}</span>
+          ))}
+        </div>
+        <div className="gp-area" style={{gridTemplateColumns:'repeat(' + n + ', minmax(0, 1fr))'}}>
+          {lines.map(y=><i key={y} className="gp-hline" style={{top:y + 'px'}} aria-hidden="true"/>)}
+          {overlay}
+          {dates.map((date, i)=>(
+            <div className="gp-col" key={date}>
+              {items.filter(it=>it.col === i).map((it, k)=>(
+                <div className="gp-item" key={k} style={{top:it.y + 'px'}}>{it.node}</div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="gp-xrow" aria-hidden="true">
+        <b/>
+        <div style={{gridTemplateColumns:'repeat(' + n + ', minmax(0, 1fr))'}}>
+          {dates.map((date, i)=>(
+            <span key={date} className={i === todayCol ? 'is-today' : ''}>{i === todayCol ? '今天' : date}</span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GoldenGridLegend({items}){
+  return (
+    <div className="review-golden-legend gp-legend" aria-hidden="true">
+      {items.map(it=>(
+        <span key={it.text}>
+          {it.heart === 'fill' ? <ReviewGoldenHeart/> : it.heart === 'dash' ? <GoldenDashedHeart/> : <i className={it.cls}/>}
+          {it.text}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const GP_BAND = 47;
+const gpBandTicks = labels=>labels.map((text, i)=>({text, y:GP_BAND * i + GP_BAND / 2}));
+const gpBandLines = count=>Array.from({length:count - 1}, (_, i)=>GP_BAND * (i + 1));
+
+function GoldenCollapseBtn({open, onToggle}){
+  return (
+    <button type="button" className="review-golden-collapse" onClick={onToggle} aria-expanded={open}>
+      排卵体温参照曲线
+      <svg viewBox="0 0 12 12" aria-hidden="true" style={{transform:open ? 'none' : 'rotate(180deg)'}}><path d="M2.5 7.5L6 4l3.5 3.5"/></svg>
+    </button>
+  );
+}
+
+// 排卵体温参照曲线（示意）：低温期 → 排卵日降温 → 持续高温
+const GOLDEN_REF_LOW = [34, 44, 44, 40, 36, 42, 46, 38, 36, 36, 44, 44, 46, 46, 44];
+const GOLDEN_REF_HIGH = [20, 24, 18, 22, 22, 22, 18, 20, 20, 26, 20, 22, 22, 22, 20, 20, 22, 18];
+function GoldenRefCurve(){
+  const all = [...GOLDEN_REF_LOW, 52, ...GOLDEN_REF_HIGH];
+  const W = 300, step = W / (all.length - 1);
+  return (
+    <div className="review-golden-ref">
+      <span className="review-golden-ref-tip">参照曲线 仅供参考</span>
+      <svg viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true">
+        <polyline points={all.map((y, i)=>(i * step) + ',' + y).join(' ')} fill="none" stroke="#b684ff" strokeWidth="1.5" strokeLinejoin="round"/>
+      </svg>
+      <i className="review-golden-ref-dot" style={{left:(GOLDEN_REF_LOW.length * step / W * 100) + '%', top:(52 / 70 * 100) + '%'}}/>
+      <b className="review-golden-ref-high">排卵后<em>持续高温</em></b>
+      <b className="review-golden-ref-low" style={{right:(100 - GOLDEN_REF_LOW.length * step / W * 100 + 3) + '%'}}>排卵日<em>降温</em></b>
+      <span className="review-golden-ref-bubble">排卵后体温会升高哦</span>
+    </div>
+  );
+}
+
+function GoldenPeriodDetailPage({open, onClose}){
+  const [cycleKey, setCycleKey] = React.useState('current');
+  const [chip, setChip] = React.useState('advice');
+  const [refOpen, setRefOpen] = React.useState(true);
+  const contentRef = React.useRef(null);
+  const sectionRefs = React.useRef({});
+  const spyLockRef = React.useRef(0);
+  React.useEffect(()=>{
+    if(open){ setCycleKey('current'); setChip('advice'); setRefOpen(true); }
+  }, [open]);
+  React.useLayoutEffect(()=>{
+    const scroller = contentRef.current;
+    if(scroller) scroller.scrollTop = 0;
+    setChip('advice');
+  }, [cycleKey]);
+  const cycle = GOLDEN_CYCLES.find(item=>item.key === cycleKey) || GOLDEN_CYCLES[GOLDEN_CYCLES.length - 1];
+  const ovCycle = OV_STRIP_CYCLES.find(item=>item.key === cycle.ovKey);
+  const ovModel = React.useMemo(()=>ovStripModel(ovCycle), [ovCycle]);
+  const isCurrent = cycle.key === 'current';
+  const todayCol = cycle.todayCol != null ? cycle.todayCol : -1;
+  const adviceDays = isCurrent
+    ? cycle.dates.map((date, i)=>({date, lh:(cycle.adviceLh && cycle.adviceLh[i]) || 0, today:i === todayCol}))
+    : ovModel.days;
+  const loveDates = cycle.love.map(i=>cycle.dates[i]);
+  const scrollToSection = key=>{
+    setChip(key);
+    spyLockRef.current = Date.now() + 900;
+    const scroller = contentRef.current;
+    const el = sectionRefs.current[key];
+    if(!scroller || !el) return;
+    const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 52;
+    scroller.scrollTo({top, behavior:'smooth'});
+  };
+  const handleScroll = ()=>{
+    const scroller = contentRef.current;
+    if(!scroller || Date.now() < spyLockRef.current) return;
+    const base = scroller.getBoundingClientRect().top + 72;
+    let active = GOLDEN_CHIPS[0].key;
+    GOLDEN_CHIPS.forEach(c=>{
+      const el = sectionRefs.current[c.key];
+      if(el && el.getBoundingClientRect().top <= base) active = c.key;
+    });
+    if(scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4) active = GOLDEN_CHIPS[GOLDEN_CHIPS.length - 1].key;
+    setChip(active);
+  };
+  const setRef = key=>el=>{ sectionRefs.current[key] = el; };
+
+  // —— 同房建议
+  const loveItems = [
+    ...cycle.love.map(col=>({col, y:26, node:<ReviewGoldenHeart/>})),
+    ...(cycle.suggestLove || []).map(col=>({col, y:26, node:<GoldenDashedHeart/>})),
+  ];
+  // —— 排卵试纸
+  const stripY = t=>(t - 10) / 2 * GP_BAND + GP_BAND / 2;
+  const stripItems = [
+    ...(cycle.suggestStrip || []).flatMap(col=>[10.5, 16.3, 22.3].map(t=>({col, y:stripY(t), node:<span className="gp-suggest-rect"/>}))),
+    ...cycle.strip.map(s=>({col:s.col, y:stripY(s.t), node:<span className="gp-strip-chip" style={{background:GOLDEN_STRIP_TONE[s.k].bg}}>{GOLDEN_STRIP_TONE[s.k].label}</span>})),
+  ];
+  // —— 白带
+  const dischargeItems = cycle.discharge.map(p=>({col:p.col, y:GP_BAND * p.row + GP_BAND / 2, node:<span className="gp-dot"/>}));
+  // —— 基础体温
+  const bbtY = v=>Math.min(276, Math.max(46, 46 + (37 - v) / 0.2 * 46));
+  const bbtItems = [
+    ...cycle.bbt.map(p=>({col:p.col, y:bbtY(p.v), node:<span className="gp-ring"/>})),
+    ...cycle.bbt.filter(p=>p.time).map(p=>({col:p.col, y:337, node:<span className="gp-time">{p.time}</span>})),
+  ];
+  const bbtTicks = [
+    {text:'°C', y:26, cls:'is-unit'},
+    {text:'≥37', y:46}, {text:'36.8', y:92}, {text:'36.6', y:138}, {text:'36.4', y:184}, {text:'36.2', y:230}, {text:'≤36', y:276},
+    {text:'时间', y:337, cls:'is-foot'},
+  ];
+  // —— 卵泡监测
+  const follicleItems = cycle.follicle.flatMap(f=>[
+    {col:f.col, y:GP_BAND * 0.75, node:<span className="gp-bubble">{f.l}</span>},
+    {col:f.col, y:GP_BAND * 2.25, node:<span className="gp-bubble">{f.r}</span>},
+  ]);
+  const purpleLegend = {cls:'is-fertile', text:'易孕期'};
+
+  return (
+    <section
+      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label="黄金受孕期详情"
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <span className="review-detail-title review-golden-title">黄金受孕期<span className="review-health-score-vip">VIP</span></span>
+      </div>
+      <div className="review-detail-content review-love-detail-content" ref={contentRef} onScroll={handleScroll}>
+        <div className="review-love-detail-top">
+          <div className="review-segment is-symptom-range" role="tablist" aria-label="周期">
+            {GOLDEN_CYCLES.map(item=>(
+              <button
+                key={item.key}
+                type="button"
+                className={cycleKey === item.key ? 'is-active' : ''}
+                aria-selected={cycleKey === item.key}
+                onClick={()=>setCycleKey(item.key)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="review-golden-chips" role="tablist" aria-label="分析模块">
+          {GOLDEN_CHIPS.map(c=>(
+            <button
+              key={c.key}
+              type="button"
+              className={chip === c.key ? 'is-active' : ''}
+              aria-selected={chip === c.key}
+              onClick={()=>scrollToSection(c.key)}
+            >{c.label}</button>
+          ))}
+        </div>
+        <div className="review-detail-section-stack">
+          <div ref={setRef('advice')}>
+            <ReviewDetailSectionCard iconClass="is-golden" icon={<ReviewGoldenIcon/>} title="综合建议">
+              <div className="review-golden-box">
+                {isCurrent ? (
+                  <p>今天是周期第8天，处于<em>月经期</em>，距黄金受孕期还有6天</p>
+                ) : (
+                  <p>{cycle.intro}</p>
+                )}
+                {cycle.summary.map(row=>(
+                  <p key={row.k}>{row.k}<b>{row.v}</b></p>
+                ))}
+              </div>
+              <OvulationStripChart days={adviceDays} showCycleRow={false} loveDates={loveDates}/>
+              <GoldenLegend/>
+              <div className="review-golden-box is-analysis">
+                <h4>现状分析</h4>
+                <p><b>测排：</b>你的月经周期比较<em>规律</em>，有利于推算排卵期，而且你之前<em>用过排卵试纸</em>，应该有一些基础的测排知识，这对于备孕是很有帮助的。</p>
+                <p>你最近一次月经周期为19天，偏短，说明你的卵泡发育到成熟所需要的时间较短，目前卵泡可能正处于<em>初始发育阶段</em>。</p>
+              </div>
+              {isCurrent ? (
+                <div className="review-golden-box is-analysis">
+                  <h4>下一步建议</h4>
+                  <p><b>测排：</b>还未测到强阳，建议你<em>今天继续测排</em>。</p>
+                  <p><b>爱爱：</b>如果你的时间和精力允许，今天可以安排一次爱爱。或者先测排，再根据<em>排卵试纸结果</em>安排。</p>
+                </div>
+              ) : null}
+            </ReviewDetailSectionCard>
+          </div>
+          <div ref={setRef('love')}>
+            <ReviewDetailSectionCard iconClass="is-golden" icon={<ReviewGoldenHeart/>} title="同房建议">
+              <GoldenGrid dates={cycle.dates} todayCol={todayCol} h={52} items={loveItems}/>
+              <GoldenGridLegend items={[
+                {heart:'fill', text:'爱爱'},
+                ...(isCurrent ? [{heart:'dash', text:'建议安排爱爱'}] : []),
+                purpleLegend,
+              ]}/>
+              <div className="review-golden-box is-analysis">
+                {isCurrent ? (<>
+                  <h4>最新记录</h4>
+                  <p>今天还没有爱爱记录。<br/>现在是黄金受孕期的第一天，你暂时还没有安排爱爱。</p>
+                  <h4 className="is-gap">同房建议</h4>
+                  <p>黄金受孕期是怀孕几率最高的时期，建议你从今天开始，<em>每天或隔天爱爱一次</em>，坚持至少三天，提高精子和卵子结合的概率，能更快“好孕”哦！</p>
+                </>) : (<>
+                  <h4>最新记录</h4>
+                  <p>{cycle.loveNote}</p>
+                </>)}
+              </div>
+            </ReviewDetailSectionCard>
+          </div>
+          <div ref={setRef('strip')}>
+            <ReviewDetailSectionCard iconClass="is-golden" icon={<ReviewOvulationStripIcon/>} title="排卵试纸">
+              <GoldenGrid
+                dates={cycle.dates}
+                todayCol={todayCol}
+                h={GP_BAND * 8}
+                yTicks={gpBandTicks(['10点', '12点', '14点', '16点', '18点', '20点', '22点', '24点'])}
+                lines={gpBandLines(8)}
+                items={stripItems}
+              />
+              <GoldenGridLegend items={[
+                ...(isCurrent ? [{cls:'is-suggest-rect', text:'建议测排'}] : []),
+                purpleLegend,
+              ]}/>
+              <div className="review-golden-box is-analysis">
+                {isCurrent ? (<>
+                  <h4>最新记录</h4>
+                  <p>今天你还没有记录排卵试纸的测试结果。</p>
+                  <h4 className="is-gap">测排建议</h4>
+                  <p>你之前已经记录过试纸的阳性结果了，要坚持检测并记录哦！一般来说测出阳之后，建议保持<em>白天每6小时一测</em>的频率，以便及时发现强阳信号，这样才不容易错过排卵。</p>
+                </>) : (<>
+                  <h4>最新记录</h4>
+                  <p>{cycle.stripNote}</p>
+                </>)}
+              </div>
+            </ReviewDetailSectionCard>
+          </div>
+          <div ref={setRef('discharge')}>
+            <ReviewDetailSectionCard iconClass="is-golden" icon={<ReviewGoldenDropIcon/>} title="白带">
+              <GoldenGrid
+                dates={cycle.dates}
+                todayCol={todayCol}
+                h={GP_BAND * 5}
+                yTicks={gpBandTicks(['干燥', '粘稠', '水状', '蛋清状', '稀糊状'])}
+                lines={gpBandLines(5)}
+                items={dischargeItems}
+              />
+              <GoldenGridLegend items={[purpleLegend]}/>
+              <div className="review-golden-box is-analysis">
+                {isCurrent ? (<>
+                  <h4>最新记录</h4>
+                  <p>你还没有开始记录白带的情况。</p>
+                  <h4 className="is-gap">结果分析</h4>
+                  <p>进入黄金受孕期，可能即将排卵，白带通常会达到比之前更多的量，质地也更加稀薄，有时会出现较长的拉丝。</p>
+                  <h4 className="is-gap">测排建议</h4>
+                  <p>最好从现在开始，<em>每天观察并记录白带情况</em>，必要时可增加观察次数。重点关注<em>白带的量和拉丝度</em>，如果发现白带量最多且拉丝度最好，颜色清亮透明，说明<em>即将排卵</em>，注意水样、一拉就断的短丝，不等于干的拉丝哦。此外，同房后不建议立刻观察，以免精液干扰判断。</p>
+                </>) : (<>
+                  <h4>最新记录</h4>
+                  <p>{cycle.dischargeNote}</p>
+                </>)}
+              </div>
+            </ReviewDetailSectionCard>
+          </div>
+          <div ref={setRef('bbt')}>
+            <ReviewDetailSectionCard
+              iconClass="is-golden"
+              icon={<ReviewGoldenThermoIcon/>}
+              title="基础体温"
+              extra={<GoldenCollapseBtn open={refOpen} onToggle={()=>setRefOpen(v=>!v)}/>}
+            >
+              {refOpen ? <GoldenRefCurve/> : null}
+              <GoldenGrid
+                dates={cycle.dates}
+                todayCol={todayCol}
+                h={354}
+                yTicks={bbtTicks}
+                lines={[46, 92, 138, 184, 230, 276]}
+                items={bbtItems}
+                overlay={<i className="gp-hot-line" style={{top:'138px'}} aria-hidden="true"><em>高温线</em></i>}
+              />
+              <GoldenGridLegend items={[purpleLegend]}/>
+              <div className="review-golden-box is-analysis">
+                {isCurrent ? (<>
+                  <h4>最新记录</h4>
+                  <p>今天你还没有记录基础体温的具体数据。</p>
+                  <h4 className="is-gap">结果分析</h4>
+                  <p>排卵前基础体温通常处于低温期，排卵后会上升约0.3-0.5℃并持续高温。</p>
+                  <h4 className="is-gap">测排建议</h4>
+                  <p>建议<em>每天清晨醒来后、起床前</em>测量并记录基础体温，连续记录有助于判断排卵日。</p>
+                </>) : (<>
+                  <h4>最新记录</h4>
+                  <p>{cycle.bbtNote}</p>
+                </>)}
+              </div>
+            </ReviewDetailSectionCard>
+          </div>
+          <div ref={setRef('follicle')}>
+            <ReviewDetailSectionCard iconClass="is-golden" icon={<ReviewGoldenFollicleIcon/>} title="卵泡监测">
+              <GoldenGrid
+                dates={cycle.dates}
+                todayCol={todayCol}
+                h={GP_BAND * 3}
+                yTicks={[{text:'左侧', y:GP_BAND * 0.75}, {text:'右侧', y:GP_BAND * 2.25}]}
+                lines={[GP_BAND * 1.5]}
+                items={follicleItems}
+              />
+              <GoldenGridLegend items={[
+                ...(isCurrent ? [{cls:'is-suggest-circle', text:'建议测排'}] : []),
+                purpleLegend,
+              ]}/>
+              <div className="review-golden-box is-analysis">
+                {isCurrent ? (<>
+                  <h4>最新记录</h4>
+                  <p>今天你还没有记录卵泡监测的结果，最近一次记录在<em>12月1日</em>，结果为<em>左侧2*3、右侧3*2</em>。</p>
+                  <h4 className="is-gap">结果分析</h4>
+                  <p>左侧卵巢目前还<em>没有观察到≥10mm的优势卵泡</em>，可耐心等待，关注后续发育情况。<br/>右侧卵巢目前还<em>没有观察到≥10mm的优势卵泡</em>，可耐心等待，关注后续发育情况。</p>
+                  <h4 className="is-gap">测排建议</h4>
+                  <p>现阶段通常建议<em>每3天监测一次</em>，在<em>12月4日</em>（或医生指定的日期）进行下一次监测。若卵泡发育速度较慢，最长可间隔4-7天监测一次。</p>
+                </>) : (<>
+                  <h4>最新记录</h4>
+                  <p>{cycle.follicleNote}</p>
+                </>)}
+              </div>
+            </ReviewDetailSectionCard>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ===== 怀孕回顾：HCG / 孕酮 / 孕期体重 / 孕期血糖 / 胎儿估重 ===== */
+function PregTubeIcon(){
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 3.5h6M10 3.5v11.2a2 2 0 0 0 4 0V3.5"/>
+      <path d="M10 10h4"/>
+      <path d="M12 18.5v2"/>
+    </svg>
+  );
+}
+
+function PregDropperIcon(){
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M15.5 3.5l5 5-3 1-3-3z"/>
+      <path d="M14.5 8l-9 9L4 21l4-1.500 9-9"/>
+    </svg>
+  );
+}
+
+function PregScaleIcon(){
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3.5" y="4" width="17" height="16" rx="4"/>
+      <path d="M8.5 10a4.2 4.2 0 0 1 7 0"/>
+      <path d="M12 10l1.600-1.600"/>
+    </svg>
+  );
+}
+
+function PregDropIcon(){
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3.500s6 6.200 6 10.400a6 6 0 0 1-12 0C6 9.700 12 3.500 12 3.500z"/>
+    </svg>
+  );
+}
+
+function PregBabyIcon(){
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12.500" r="8"/>
+      <path d="M12 4.500c-.2-1.200.500-2 1.700-2"/>
+      <path d="M9 12.500v.1M15 12.500v.1"/>
+      <path d="M9.800 15.800c1.300.9 3.100.9 4.400 0"/>
+    </svg>
+  );
+}
+
+const PREG_CW = 170, PREG_CH = 48;
+
+function PregHcgMini(){
+  const bars = [0.1, 0.22, 0.42, 0.62, 0.82, 1];
+  const barW = 17, gap = (PREG_CW - bars.length * barW) / (bars.length - 1);
+  return (
+    <svg viewBox={'0 0 ' + PREG_CW + ' ' + PREG_CH} preserveAspectRatio="none" role="img" aria-label="HCG变化趋势">
+      {bars.map((v, i)=>{
+        const h = Math.max(6, v * PREG_CH);
+        return <rect key={i} x={i * (barW + gap)} y={PREG_CH - h} width={barW} height={h} rx={i === 0 ? 4 : 5} fill="#A98AEE"/>;
+      })}
+    </svg>
+  );
+}
+
+function PregProgesteroneMini(){
+  const barW = 17;
+  const bars = [{c:1, v:0.58}, {c:3, v:1}, {c:5, v:0.76}];
+  const slot = PREG_CW / 6;
+  const cx = i=>slot * i + slot / 2;
+  const dots = [[cx(0), 28], [cx(3), 16], [cx(4), 12]];
+  return (
+    <svg viewBox={'0 0 ' + PREG_CW + ' ' + PREG_CH} preserveAspectRatio="none" role="img" aria-label="孕酮变化趋势">
+      {bars.map((b, i)=>{
+        const h = b.v * 36;
+        return <rect key={i} x={cx(b.c) - barW / 2} y={PREG_CH - h} width={barW} height={h} rx="5" fill="#F9A0BF"/>;
+      })}
+      <path d={'M' + dots.map(p=>p.join(' ')).join('L')} fill="none" stroke="#A98AEE" strokeWidth="2.200" strokeDasharray="3.500 3.500" strokeLinecap="round"/>
+      {dots.map((p, i)=><circle key={i} cx={p[0]} cy={p[1]} r="4" fill="#fff" stroke="#A98AEE" strokeWidth="2"/>)}
+    </svg>
+  );
+}
+
+function PregWeightMini(){
+  const pts = [[8,41],[28,36.5],[47,34.5],[68,29.5],[89,23.5],[106,18.5]];
+  const upper = [[3,38],[60,33],[110,22],[170,6]];
+  const lower = [[3,46],[60,45],[110,40],[170,24]];
+  const up = reviewSmoothPath(upper);
+  const loRev = reviewSmoothPath(lower.slice().reverse());
+  return (
+    <svg viewBox={'0 0 ' + PREG_CW + ' ' + PREG_CH} preserveAspectRatio="none" role="img" aria-label="孕期体重变化曲线">
+      <path d={up + 'L' + loRev.slice(1) + 'Z'} fill="#DDF3EA"/>
+      <path d={reviewSmoothPath(pts)} fill="none" stroke="#00C897" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+      {pts.map((p, i)=><circle key={i} cx={p[0]} cy={p[1]} r="4.500" fill="#fff" stroke="#00C897" strokeWidth="2.500"/>)}
+    </svg>
+  );
+}
+
+function PregGlucoseMini(){
+  // 一天 6 个时段（空腹/早后/午前/午后/晚前/晚后），今日已记录到午后
+  const slot = PREG_CW / 6;
+  const cx = i=>slot * i + slot / 2;
+  const pts = [[cx(0), 30], [cx(2), 14], [cx(3), 21]];
+  const line = 'M' + pts.map(p=>p.join(' ')).join('L');
+  const area = line + 'L' + pts[pts.length - 1][0] + ' ' + PREG_CH + 'L' + pts[0][0] + ' ' + PREG_CH + 'Z';
+  return (
+    <svg viewBox={'0 0 ' + PREG_CW + ' ' + PREG_CH} preserveAspectRatio="none" role="img" aria-label="今日血糖变化">
+      <path d={area} fill="#DDF5F2"/>
+      <path d={line} fill="none" stroke="#00C4C4" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+      {pts.map((p, i)=><circle key={i} cx={p[0]} cy={p[1]} r="4.500" fill="#fff" stroke="#00C4C4" strokeWidth="2.500"/>)}
+    </svg>
+  );
+}
+
+function PregFetalMini(){
+  const upper = [[3,40],[60,36],[110,26],[170,6]];
+  const lower = [[3,46],[60,45],[110,40],[170,26]];
+  const mid = [[3,43],[60,40],[110,33],[170,15]];
+  const up = reviewSmoothPath(upper);
+  const loRev = reviewSmoothPath(lower.slice().reverse());
+  const dotsFix = [[28,40],[68,37.5],[106,32.5]];
+  return (
+    <svg viewBox={'0 0 ' + PREG_CW + ' ' + PREG_CH} preserveAspectRatio="none" role="img" aria-label="胎宝宝生长曲线">
+      <path d={up + 'L' + loRev.slice(1) + 'Z'} fill="#FADCE8"/>
+      <path d={reviewSmoothPath(mid)} fill="none" stroke="#F4A3C0" strokeWidth="1.500" strokeLinecap="round"/>
+      {dotsFix.concat([[140,23]]).map((p, i)=><circle key={i} cx={p[0]} cy={p[1]} r="5" fill="#FF6C9E" stroke="#fff" strokeWidth="1.500"/>)}
+    </svg>
+  );
+}
+
+function PregnancyReviewOverview({onOpenHormone, onOpenPregWeight, onOpenPregGlucose, onOpenPregFetal}){
+  return (
+    <>
+      <ReviewOverviewCard
+        title="HCG" iconClass="preg-icon is-preg-hcg" icon={<PregTubeIcon/>}
+        trendPrefix="隔天增长率" trendText="85%"
+        metricLabel="最新记录" value="8,560" unit="mIU/mL"
+        chart={<PregHcgMini/>}
+        onOpen={()=>onOpenHormone?.('hcg')}
+      />
+      <ReviewOverviewCard
+        title="孕酮" iconClass="preg-icon is-preg-prog" icon={<PregDropperIcon/>}
+        trendPrefix="孕酮水平" trendText="正常"
+        metricLabel="最新记录" value="65" unit="nmol/L"
+        chart={<PregProgesteroneMini/>}
+        onOpen={()=>onOpenHormone?.('prog')}
+      />
+      <ReviewOverviewCard
+        title="孕期体重" iconClass="preg-icon is-preg-weight" icon={<PregScaleIcon/>}
+        trendPrefix="体重增长" trendText="偏慢"
+        metricLabel="最新记录" value="58.2" unit="公斤"
+        chart={<PregWeightMini/>}
+        onOpen={()=>onOpenPregWeight?.()}
+      />
+      <ReviewOverviewCard
+        title="孕期血糖" iconClass="preg-icon is-preg-glucose" icon={<PregDropIcon/>}
+        trendPrefix="午餐后血糖" trendText="正常"
+        metricLabel="最新记录" value="5.0" unit="mmol/L"
+        chart={<PregGlucoseMini/>}
+        onOpen={()=>onOpenPregGlucose?.()}
+      />
+      <ReviewOverviewCard
+        title="胎儿估重" iconClass="preg-icon is-preg-fetal" icon={<PregBabyIcon/>}
+        trendPrefix="孕28周估重" trendText="偏高"
+        metricLabel="最新估重" value="2.56" unit="斤"
+        chart={<PregFetalMini/>}
+        onOpen={()=>onOpenPregFetal?.()}
+      />
+    </>
+  );
+}
+
+/* ===== 怀孕回顾二级页：HCG / 孕酮 ===== */
+const PREG_HCG_DATA = [
+  {date:'11/10', wk:'4周', v:450},
+  {date:'11/12', wk:'4周2天', v:980},
+  {date:'11/14', wk:'4周4天', v:2150},
+  {date:'11/16', wk:'4周6天', v:4300},
+  {date:'11/18', wk:'5周1天', v:8560},
+];
+// 孕酮：nmol/L 与 ng/mL 为不同日期的两类记录
+const PREG_PROG_DATA = [
+  {date:'11/10', wk:'4周', ng:15},
+  {date:'11/12', wk:'4周2天', nmol:55},
+  {date:'11/14', wk:'4周4天', ng:22},
+  {date:'11/16', wk:'4周6天', nmol:80},
+  {date:'11/18', wk:'5周1天', ng:25},
+  {date:'11/20', wk:'5周3天', nmol:65},
+];
+const PREG_NMOL_MAX = 127.2;
+const PREG_NG_MAX = 40;
+const PREG_HORMONE_STYLE = {
+  hcg:{color:'#9A6FD4', bar:'#DCCFF3', barOn:'#A58BE8', dot:'#9B86DC'},
+  prog:{color:'#E8709A', bar:'#F2C6D6', barOn:'#E39BB8', dot:'#9B86DC'},
+};
+
+function pregFmt(v){
+  return Number(v).toLocaleString('en-US');
+}
+
+function pregDayDiff(a, b){
+  const t = str=>{ const [m, d] = str.split('/').map(Number); return new Date(2026, m - 1, d).getTime(); };
+  return Math.round((t(b) - t(a)) / 86400000);
+}
+
+function pregHormoneStats(kind){
+  if(kind === 'hcg'){
+    const a = PREG_HCG_DATA[PREG_HCG_DATA.length - 2];
+    const b = PREG_HCG_DATA[PREG_HCG_DATA.length - 1];
+    return {count:PREG_HCG_DATA.length, gap:pregDayDiff(a.date, b.date), pct:(b.v - a.v) / a.v * 100, changeLabel:'隔天增长率'};
+  }
+  // 孕酮两种单位的记录统一折算为 nmol/L（1 ng/mL ≈ 3.18 nmol/L）后比较
+  const eq = d=>(d.nmol != null ? d.nmol : d.ng * 3.18);
+  const a = PREG_PROG_DATA[PREG_PROG_DATA.length - 2];
+  const b = PREG_PROG_DATA[PREG_PROG_DATA.length - 1];
+  return {count:PREG_PROG_DATA.length, gap:pregDayDiff(a.date, b.date), pct:(eq(b) - eq(a)) / eq(a) * 100, changeLabel:'较上次变化'};
+}
+
+function PregHormoneChart({kind, selected, onSelect}){
+  const isHcg = kind === 'hcg';
+  const st = PREG_HORMONE_STYLE[kind];
+  const data = isHcg ? PREG_HCG_DATA : PREG_PROG_DATA;
+  const n = data.length;
+  const plotH = 140;
+  const leftTicks = isHcg ? [10000, 7500, 5000, 2500, 0] : [127.2, 95.4, 63.6, 31.8, 0];
+  const rightTicks = [40, 30, 20, 10, 0];
+  const leftMax = leftTicks[0];
+  const barOf = d=>{
+    if(isHcg) return Math.max(14, d.v / leftMax * plotH);
+    return d.nmol != null ? Math.max(14, d.nmol / leftMax * plotH) : null;
+  };
+  const dotOf = d=>(d.ng != null ? d.ng / PREG_NG_MAX * plotH : null);
+  const dots = isHcg ? [] : data.map((d, i)=>({d, i, y:dotOf(d)})).filter(o=>o.y != null);
+  const cx = i=>((i + 0.5) / n * 100);
+  return (
+    <div className="ov-strip-chart pd-chart" style={{'--ov-plot-h':plotH + 'px', '--pd-color':st.color}} role="img" aria-label={isHcg ? 'HCG变化趋势柱状图' : '孕酮值柱状图'}>
+      <div className="ov-strip-chart-plot">
+        <div className="ov-strip-yaxis pd-yaxis" aria-hidden="true">
+          {leftTicks.map(t=>(
+            <span key={t} style={{bottom:(t / leftMax * 100) + '%', color:isHcg ? undefined : st.color}}>{t}</span>
+          ))}
+        </div>
+        <div className="ov-strip-plot">
+          {leftTicks.map(t=>(
+            <i key={t} className={'ov-strip-grid' + (t === 0 ? ' is-base' : '')} style={{bottom:(t / leftMax * 100) + '%'}} aria-hidden="true"/>
+          ))}
+          <div className="ov-strip-cols" style={{gridTemplateColumns:'repeat(' + n + ', minmax(0, 1fr))'}}>
+            {data.map((d, index)=>{
+              const sel = selected === d.date;
+              const h = barOf(d);
+              const dy = dotOf(d);
+              const target = h != null ? h : (dy != null ? dy + 5 : 0);
+              const value = isHcg ? pregFmt(d.v) : (d.nmol != null ? d.nmol : null);
+              return (
+                <div
+                  key={d.date}
+                  className={'ov-strip-col pd-col is-selectable' + (sel ? ' is-selected' : '')}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={sel}
+                  onClick={()=>onSelect(d.date)}
+                  onKeyDown={event=>{ if(event.key === 'Enter' || event.key === ' '){ event.preventDefault(); onSelect(d.date); } }}
+                >
+                  {sel ? (
+                    <div
+                      className={'ov-strip-tip' + (index === 0 ? ' is-start' : (index === n - 1 ? ' is-end' : ''))}
+                      style={{bottom:(plotH + 6) + 'px', '--tip-line':Math.max(8, plotH + 6 - target) + 'px'}}
+                      role="status"
+                    >
+                      {isHcg
+                        ? <b>{pregFmt(d.v)}<i>mIU/mL</i></b>
+                        : (d.nmol != null ? <b>{d.nmol}<i>nmol/L</i></b> : <b>{d.ng}<i>ng/mL</i></b>)}
+                      <span>{d.date} · 孕{d.wk}</span>
+                    </div>
+                  ) : null}
+                  {h != null ? (
+                    <div className="ov-strip-bar pd-bar" style={{height:h + 'px', background:sel ? st.barOn : st.bar}}/>
+                  ) : null}
+                  {h != null && !sel ? <em className="pd-val" style={{bottom:(h + 4) + 'px', color:st.color}}>{value}</em> : null}
+                </div>
+              );
+            })}
+          </div>
+          {!isHcg ? (
+            <>
+              <svg className="pd-line" viewBox={'0 0 ' + (n * 100) + ' ' + plotH} preserveAspectRatio="none" aria-hidden="true">
+                <polyline
+                  points={dots.map(o=>((o.i + 0.5) * 100) + ',' + (plotH - o.y)).join(' ')}
+                  fill="none" stroke={st.dot} strokeWidth="2.5" strokeDasharray="5 4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+              {dots.map(o=>(
+                <React.Fragment key={o.d.date}>
+                  <i className="pd-dot" style={{left:cx(o.i) + '%', bottom:(o.y - 5) + 'px', background:st.dot}} aria-hidden="true"/>
+                  {selected !== o.d.date ? <em className="pd-val is-dot" style={{left:cx(o.i) + '%', bottom:(o.y + 9) + 'px', color:st.dot}}>{o.d.ng}</em> : null}
+                </React.Fragment>
+              ))}
+            </>
+          ) : null}
+        </div>
+        {!isHcg ? (
+          <div className="ov-strip-yaxis pd-yaxis is-right" aria-hidden="true">
+            {rightTicks.map(t=>(
+              <span key={t} style={{bottom:(t / 40 * 100) + '%', color:st.dot}}>{t}</span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      <div className="ov-strip-xrow pd-xrow" aria-hidden="true">
+        <b/>
+        <div className="ov-strip-xcells" style={{gridTemplateColumns:'repeat(' + n + ', minmax(0, 1fr))'}}>
+          {data.map(d=>(
+            <span key={d.date} className={selected === d.date ? 'is-selected' : ''}>{d.date}</span>
+          ))}
+        </div>
+        {!isHcg ? <b className="is-right"/> : null}
+      </div>
+      <div className="ov-strip-xrow pd-xrow is-wk" aria-hidden="true">
+        <b/>
+        <div className="ov-strip-xcells" style={{gridTemplateColumns:'repeat(' + n + ', minmax(0, 1fr))'}}>
+          {data.map(d=>(
+            <span key={d.date}>{d.wk}</span>
+          ))}
+        </div>
+        {!isHcg ? <b className="is-right"/> : null}
+      </div>
+      {!isHcg ? (
+        <div className="pd-legend">
+          <span><i className="is-sq" style={{background:st.barOn}}/>nmol/L</span>
+          <span><i className="is-ln" style={{background:st.dot}}/>ng/mL</span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function pregAllRecordRows(){
+  const byDate = {};
+  PREG_HCG_DATA.forEach(d=>{ byDate[d.date] = {...(byDate[d.date] || {date:d.date}), hcg:d.v}; });
+  PREG_PROG_DATA.forEach(d=>{ byDate[d.date] = {...(byDate[d.date] || {date:d.date}), nmol:d.nmol, ng:d.ng}; });
+  return Object.values(byDate).sort((a, b)=>(a.date < b.date ? 1 : -1));
+}
+
+function PregEditIcon(){
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M11 4H6.5A2.5 2.5 0 0 0 4 6.500v11A2.500 2.500 0 0 0 6.500 20h11a2.500 2.500 0 0 0 2.500-2.500V13"/>
+      <path d="M18.500 3.500l2 2L12 14l-3 1 1-3z"/>
+    </svg>
+  );
+}
+
+function PregHormoneAllRecordsPage({open, onClose}){
+  React.useEffect(()=>{
+    if(!open) return undefined;
+    const handleKeyDown = event=>{ if(event.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', handleKeyDown);
+    return ()=>document.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
+  const rows = React.useMemo(pregAllRecordRows, []);
+  const cell = (value, unit)=>(
+    value != null
+      ? <span className="pd-all-cell"><b>{value}</b><em>{unit}</em></span>
+      : <span className="pd-all-cell is-empty">--</span>
+  );
+  return (
+    <section
+      className={'review-cycle-detail is-fullscreen-detail review-mood-all-records-page' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label="HCG与孕酮所有记录"
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <span className="review-detail-title">所有记录</span>
+      </div>
+      <div className="review-detail-content review-mood-all-records-content pd-detail-content">
+        <div className="review-detail-card pd-all-card">
+          <div className="pd-all-head" aria-hidden="true">
+            <span>日期</span>
+            <span>HCG</span>
+            <span>孕酮</span>
+            <i/>
+          </div>
+          <ul className="pd-all-list">
+            {rows.map(row=>(
+              <li key={row.date} className="pd-all-row">
+                <span className="pd-all-date">2026/{row.date}</span>
+                {cell(row.hcg != null ? pregFmt(row.hcg) : null, 'mIU/mL')}
+                {cell(row.nmol != null ? row.nmol : (row.ng != null ? row.ng : null), row.nmol != null ? 'nmol/L' : 'ng/mL')}
+                <span className="pd-all-edit" aria-hidden="true"><PregEditIcon/></span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PregHormoneDetailPage({open, initialTab='hcg', onClose}){
+  const [tab, setTab] = React.useState('hcg');
+  const [allOpen, setAllOpen] = React.useState(false);
+  const [sel, setSel] = React.useState({hcg:'11/18', prog:'11/20'});
+  const contentRef = React.useRef(null);
+  React.useEffect(()=>{
+    if(open){
+      setTab(initialTab);
+      setSel({hcg:'11/18', prog:'11/20'});
+    } else {
+      setAllOpen(false);
+    }
+  }, [open, initialTab]);
+  React.useLayoutEffect(()=>{
+    const scroller = contentRef.current;
+    if(scroller) scroller.scrollTop = 0;
+  }, [tab]);
+  const isHcg = tab === 'hcg';
+  const st = PREG_HORMONE_STYLE[tab];
+  const stats = pregHormoneStats(tab);
+  const pctText = (stats.pct < 0 ? '−' : '') + Math.abs(stats.pct).toFixed(1) + '%';
+  return (
+    <>
+    <section
+      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label={isHcg ? 'HCG详情' : '孕酮详情'}
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <div className="pd-nav-tabs" role="tablist" aria-label="孕期激素">
+          {[['hcg', 'HCG'], ['prog', '孕酮']].map(([key, label])=>(
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              className={tab === key ? 'is-active' : ''}
+              aria-selected={tab === key}
+              style={tab === key ? {'--pd-tab':PREG_HORMONE_STYLE[key].color} : undefined}
+              onClick={()=>setTab(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="review-detail-all-records" onClick={()=>setAllOpen(true)}>所有记录</button>
+      </div>
+      <div className="review-detail-content review-love-detail-content pd-detail-content" ref={contentRef}>
+        <div className="review-detail-section-stack">
+          <ReviewDetailSectionCard
+            iconClass={isHcg ? 'is-preg-hcg' : 'is-preg-prog'}
+            icon={isHcg ? <PregTubeIcon/> : <PregDropperIcon/>}
+            title={isHcg ? 'HCG趋势' : '孕酮趋势'}
+            subtitle={isHcg ? '11月10日至11月18日' : '11月10日至11月20日'}
+          >
+            <PregHormoneChart kind={tab} selected={sel[tab]} onSelect={date=>setSel(prev=>({...prev, [tab]:date}))}/>
+            <div className="review-mood-trend-foot">
+              <div className="review-mood-trend-insight-row review-weight-stat-row ov-strip-stats pd-stats" style={{'--pd-color':st.color}}>
+                <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
+                  <span className="review-mood-trend-record-card-title">检测次数</span>
+                  <p><b>{stats.count}</b><em>次</em></p>
+                </div>
+                <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
+                  <span className="review-mood-trend-record-card-title">最近检测间隔</span>
+                  <p><b>{stats.gap}</b><em>天</em></p>
+                </div>
+                <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
+                  <span className="review-mood-trend-record-card-title">{stats.changeLabel}</span>
+                  <p><b>{pctText}</b></p>
+                </div>
+              </div>
+            </div>
+          </ReviewDetailSectionCard>
+        </div>
+      </div>
+    </section>
+    <PregHormoneAllRecordsPage open={open && allOpen} onClose={()=>setAllOpen(false)}/>
+    </>
+  );
+}
+
+/* ===== 怀孕回顾二级页：孕期体重（含孕前体重） ===== */
+const PREG_W_DAY_MS = 86400000;
+const pregWDay = (y, m, d)=>Math.round(Date.UTC(y, m - 1, d) / PREG_W_DAY_MS);
+const PREG_W_START = pregWDay(2026, 6, 17); // 孕0周
+const PREG_W_TODAY = PREG_W_START + 168; // 2026/12/2 · 孕24周
+const PREG_W_BASE = 52.0; // 孕前体重 kg
+const PREG_W_COLOR = '#00CC99';
+const PREG_W_PRE_COLOR = 'rgba(0,0,0,0.3)';
+
+const PREG_W_RECORDS = [
+  // 孕前（含更早的长期记录）
+  [2024, 1, 10, 55.4], [2024, 4, 10, 54.6], [2024, 8, 10, 53.8], [2024, 11, 10, 53.4],
+  [2025, 2, 10, 53.9], [2025, 5, 10, 54.3], [2025, 8, 10, 53.2], [2025, 11, 10, 53.8],
+  [2025, 12, 3, 54.1], [2026, 1, 15, 53.4], [2026, 2, 20, 54.0], [2026, 3, 25, 52.6],
+  [2026, 4, 28, 51.4], [2026, 5, 20, 52.8], [2026, 6, 2, 53.0], [2026, 6, 10, 52.5],
+].map(([y, m, d, kg])=>({d:pregWDay(y, m, d), kg})).concat(
+  // 本次孕期：每 4 周一次
+  [[0, 52.0], [28, 52.4], [56, 52.8], [84, 53.4], [112, 54.4], [140, 55.7], [168, 58.2]]
+    .map(([off, kg])=>({d:PREG_W_START + off, kg}))
+);
+
+const PREG_W_MODES = [
+  {key:'preg', label:'本次孕期'},
+  {key:'half', label:'近半年'},
+  {key:'year', label:'近1年'},
+  {key:'all', label:'全部'},
+];
+const PREG_W_SUBTITLE = {
+  preg:'本次孕期 · 孕24周',
+  half:'2026年6月2日－今天',
+  year:'2025年12月3日－今天',
+  all:'全部体重记录',
+};
+
+function pregWFullDate(d){
+  const t = new Date(d * PREG_W_DAY_MS);
+  return t.getUTCFullYear() + '年' + (t.getUTCMonth() + 1) + '月' + t.getUTCDate() + '日';
+}
+
+function pregWRange(mode){
+  if(mode === 'preg') return {from:PREG_W_START, to:PREG_W_START + 280};
+  if(mode === 'half') return {from:PREG_W_TODAY - 183, to:PREG_W_TODAY};
+  if(mode === 'year') return {from:PREG_W_TODAY - 364, to:PREG_W_TODAY};
+  return {from:PREG_W_RECORDS[0].d, to:PREG_W_TODAY};
+}
+
+function pregWVisible(mode){
+  const {from, to} = pregWRange(mode);
+  return PREG_W_RECORDS.filter(r=>r.d >= from && r.d <= Math.min(to, PREG_W_TODAY));
+}
+
+/** 建议范围（示意）：孕早期允许略降，之后每周约 0.39~0.51kg */
+function pregWBand(off){
+  const w = Math.max(0, off) / 7;
+  const lo = w <= 13 ? -0.8 * w / 13 : -0.8 + 0.39 * (w - 13);
+  const hi = w <= 13 ? 2.2 * w / 13 : 2.2 + 0.51 * (w - 13);
+  return {lo:PREG_W_BASE + lo, hi:PREG_W_BASE + hi};
+}
+
+function PregWeightChart({mode, selected, onSelect}){
+  const wrapRef = React.useRef(null);
+  const [vw, setVw] = React.useState(0);
+  React.useLayoutEffect(()=>{
+    const el = wrapRef.current;
+    if(!el) return undefined;
+    const update = ()=>setVw(el.clientWidth);
+    update();
+    if(typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return ()=>ro.disconnect();
+  }, []);
+
+  const START = PREG_W_START;
+  const TODAY = PREG_W_TODAY;
+  const isPreg = mode === 'preg';
+  const showDots = mode === 'preg' || mode === 'half';
+  const {from, to} = pregWRange(mode);
+  const W = Math.max(vw, 280);
+  const xL = 36;
+  const x0 = xL + 12;
+  const x1 = W - 20;
+  const TOP = 64;
+  const PLOT_H = 190;
+  const H = TOP + PLOT_H + (isPreg ? 34 : 64);
+  const yMin = 48;
+  const yMax = isPreg ? 70 : 64;
+  const ticks = isPreg ? [48, 52, 56, 60, 64, 68] : [48, 52, 56, 60, 64];
+  const xOf = d=>x0 + (d - from) / (to - from) * (x1 - x0);
+  const yOf = kg=>TOP + (yMax - kg) / (yMax - yMin) * PLOT_H;
+  const pts = pregWVisible(mode).map(r=>({...r, x:xOf(r.d), y:yOf(r.kg)}));
+  const pre = pts.filter(p=>p.d < START);
+  const preg = pts.filter(p=>p.d >= START);
+  const selPt = selected != null ? (pts.find(p=>p.d === selected) || null) : null;
+  const handleClick = e=>{
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    if(y < TOP - 8 || y > TOP + PLOT_H + 8){ onSelect(null); return; }
+    let best = null;
+    let bd = Infinity;
+    pts.forEach(p=>{ const dx = Math.abs(p.x - x); if(dx < bd){ bd = dx; best = p; } });
+    if(best && bd <= (showDots ? 18 : 40)) onSelect(best.d === selected ? null : best.d);
+    else onSelect(null);
+  };
+  const bx = xOf(START);
+  const pathOf = list=>list.map(p=>p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
+
+  const bandEnd = isPreg ? 280 : TODAY - START;
+  const offs = [];
+  for(let o = 0; o <= bandEnd; o += 7) offs.push(o);
+  if(offs[offs.length - 1] !== bandEnd) offs.push(bandEnd);
+  const band = offs.map(o=>({x:xOf(START + o), ...pregWBand(o)}));
+  const hiLine = band.map(b=>b.x.toFixed(1) + ',' + yOf(b.hi).toFixed(1)).join(' ');
+  const loLine = band.map(b=>b.x.toFixed(1) + ',' + yOf(b.lo).toFixed(1)).join(' ');
+  const bandPath = hiLine + ' ' + band.slice().reverse().map(b=>b.x.toFixed(1) + ',' + yOf(b.lo).toFixed(1)).join(' ');
+
+  const xLabels = [];
+  if(isPreg){
+    [0, 10, 20, 30, 40].forEach(w=>xLabels.push({key:'w' + w, x:xOf(START + w * 7), text:w + '周'}));
+  } else if(mode === 'half'){
+    for(let m = 6; m <= 12; m++) xLabels.push({key:'m' + m, x:xOf(pregWDay(2026, m, 2)), text:m + '/2'});
+  } else if(mode === 'year'){
+    xLabels.push({key:'y0', x:xOf(from), text:'25年12月'});
+    [2, 4, 6, 8, 10, 12].forEach(m=>xLabels.push({key:'m' + m, x:xOf(pregWDay(2026, m, 1)), text:m + '月'}));
+  } else {
+    [2024, 2025, 2026].forEach(y=>xLabels.push({key:'y' + y, x:xOf(pregWDay(y, 1, 1)), text:y + '年'}));
+    xLabels.push({key:'today', x:xOf(TODAY), text:'今天'});
+  }
+  const labelAnchor = l=>{
+    const half = l.text.length * 6.5;
+    if(l.x - half < 2) return {x:Math.max(2, l.x - 4), anchor:'start'};
+    if(l.x + half > W - 2) return {x:W - 2, anchor:'end'};
+    return {x:l.x, anchor:'middle'};
+  };
+  const labelY = TOP + PLOT_H + 22;
+
+  return (
+    <div className="pw-chart" ref={wrapRef}>
+      <svg width={W} height={H} viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label="孕期体重趋势，含孕前体重" onClick={handleClick} style={{cursor:'pointer'}}>
+        {!isPreg ? <rect x={xL} y={TOP} width={Math.max(0, bx - xL)} height={PLOT_H} fill="rgba(0,0,0,0.04)"/> : null}
+        {ticks.map(t=>(
+          <g key={t}>
+            <line x1={xL} x2={W - 4} y1={yOf(t)} y2={yOf(t)} stroke="rgba(0,0,0,0.1)" strokeWidth="1" strokeDasharray="4 4"/>
+            <text className="pw-y" x={xL - 8} y={yOf(t) + 4} textAnchor="end">{t}</text>
+          </g>
+        ))}
+        <polygon points={bandPath} fill="rgba(0,204,153,0.12)"/>
+        {!isPreg ? (
+          <>
+            <line x1={bx} x2={bx} y1={TOP - 4} y2={TOP + PLOT_H} stroke="rgba(0,0,0,0.3)" strokeWidth="1.5" strokeDasharray="4 4"/>
+            <text className="pw-zone is-green" x={bx} y={TOP - 10} textAnchor="middle">孕0周</text>
+          </>
+        ) : null}
+        {pre.length ? <polyline points={pathOf(pre.concat(preg.slice(0, 1)))} fill="none" stroke={PREG_W_PRE_COLOR} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/> : null}
+        <polyline points={pathOf(preg)} fill="none" stroke={PREG_W_COLOR} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+        {selPt ? <line x1={selPt.x} x2={selPt.x} y1="46" y2={selPt.y - 8} stroke="rgba(0,0,0,0.4)" strokeWidth="1"/> : null}
+        {pts.map(p=>{
+          const isPre = p.d < START;
+          const isSel = selPt && p.d === selPt.d;
+          if(!showDots && !isSel) return null;
+          return isPre && !isSel
+            ? <circle key={p.d} cx={p.x} cy={p.y} r="4" fill={PREG_W_PRE_COLOR}/>
+            : <circle key={p.d} cx={p.x} cy={p.y} r={isSel ? 6.5 : 5} fill="#fff" stroke={isPre ? PREG_W_PRE_COLOR : PREG_W_COLOR} strokeWidth={isSel ? 3.5 : 3}/>;
+        })}
+        {xLabels.map(l=>{
+          const a = labelAnchor(l);
+          return <text key={l.key} className="pw-x" x={a.x} y={labelY} textAnchor={a.anchor}>{l.text}</text>;
+        })}
+        {!isPreg ? (
+          <>
+            <text className="pw-zone" x={(xL + bx) / 2} y={labelY + 30} textAnchor="middle">孕前</text>
+            <text className="pw-zone is-green" x={(bx + x1) / 2} y={labelY + 30} textAnchor="middle">孕期</text>
+          </>
+        ) : null}
+      </svg>
+      {selPt ? (
+        <div className="pw-tip" role="status" style={{left:Math.min(Math.max(selPt.x, 72), W - 72)}}>
+          <b>{selPt.kg.toFixed(1)}<i>公斤</i></b>
+          <span>{pregWFullDate(selPt.d)} · {selPt.d < START ? '孕前' : '孕' + Math.floor((selPt.d - START) / 7) + '周'}</span>
+        </div>
+      ) : null}
+      <div className="pw-legend">
+        {!isPreg ? <span><i className="is-dot is-pre"/>孕前体重</span> : null}
+        <span><i className="is-dot"/>孕期体重</span>
+        <span><i className="is-band"/>建议范围</span>
+      </div>
+    </div>
+  );
+}
+
+// 每周体重（与趋势图中每 4 周的记录点对齐）
+const PREG_W_WEEKLY = [52.0, 51.8, 51.6, 51.9, 52.4, 52.5, 52.6, 52.7, 52.8, 53.0, 53.1, 53.3, 53.4, 53.7, 54.0, 54.2, 54.4, 54.7, 55.0, 55.4, 55.7, 56.5, 57.3, 57.8, 58.2];
+
+function pregWSlashDate(d){
+  const t = new Date(d * PREG_W_DAY_MS);
+  return t.getUTCFullYear() + '/' + (t.getUTCMonth() + 1) + '/' + t.getUTCDate();
+}
+
+function PregWeightTable(){
+  const cur = PREG_W_WEEKLY.length - 1;
+  const rows = [];
+  for(let w = 25; w >= 0; w--){
+    const band = pregWBand(w * 7);
+    const kg = PREG_W_WEEKLY[w] != null ? PREG_W_WEEKLY[w] : null;
+    const prev = w > 0 ? PREG_W_WEEKLY[w - 1] : null;
+    rows.push({
+      w,
+      kg,
+      diff:kg != null && prev != null ? Math.round((kg - prev) * 10) / 10 : null,
+      lo:band.lo,
+      hi:band.hi,
+      date:pregWSlashDate(PREG_W_START + w * 7),
+    });
+  }
+  const diffText = v=>(v > 0 ? '+' : (v < 0 ? '−' : '')) + Math.abs(v).toFixed(1);
+  return (
+    <div className="pw-table" role="table" aria-label="孕期体重增长表">
+      <div className="pw-tr is-head" role="row">
+        <span>孕周</span>
+        <span>我的体重</span>
+        <span>比上周</span>
+        <span>建议范围</span>
+      </div>
+      {rows.map(r=>{
+        const flag = r.kg == null ? '' : (r.kg < r.lo ? ' is-low' : (r.kg > r.hi ? ' is-high' : ''));
+        return (
+          <div key={r.w} className={'pw-tr' + (r.w === cur ? ' is-current' : '') + (r.kg == null ? ' is-future' : '')} role="row">
+            <div className="pw-td is-week">
+              <b>{r.w}周</b>
+              {r.kg != null ? <span>{r.date}</span> : null}
+            </div>
+            <div className="pw-td is-kg">
+              {r.kg != null ? <b className={flag.trim()}>
+                  {r.kg.toFixed(1)}
+                  {flag ? (
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      {flag === ' is-low' ? <path d="M12 4v15M6 13l6 6 6-6"/> : <path d="M12 20V5M6 11l6-6 6 6"/>}
+                    </svg>
+                  ) : null}
+                </b> : null}
+            </div>
+            <div className="pw-td">{r.kg == null ? '' : (r.diff == null ? '-' : diffText(r.diff))}</div>
+            <div className="pw-td is-range">{r.lo.toFixed(1)}–{r.hi.toFixed(1)}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function PregWeightAllRecordsPage({open, onClose}){
+  return (
+    <section
+      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label="孕期体重所有记录"
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <span className="review-detail-title">所有记录</span>
+      </div>
+      <div className="review-detail-content review-mood-detail-content">
+        <div className="review-detail-section-stack">
+          <div className="pw-plain-table"><PregWeightTable/></div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PregWeightDetailPage({open, onClose}){
+  const [mode, setMode] = React.useState('preg');
+  const [sel, setSel] = React.useState(null);
+  const [allOpen, setAllOpen] = React.useState(false);
+  React.useEffect(()=>{
+    if(open){
+      setMode('preg');
+      setSel(null);
+    } else {
+      setAllOpen(false);
+    }
+  }, [open]);
+  const visible = pregWVisible(mode);
+  const signed = v=>(v < 0 ? '−' : '+') + Math.abs(v).toFixed(1);
+  const lastKg = PREG_W_RECORDS[PREG_W_RECORDS.length - 1].kg;
+  const stats = mode === 'preg'
+    ? [
+        {label:'孕前体重', value:PREG_W_BASE.toFixed(1), unit:'公斤'},
+        {label:'累计增重', value:signed(lastKg - PREG_W_BASE), unit:'公斤'},
+        {label:'体重评价', value:'适宜', unit:''},
+      ]
+    : [
+        {label:'最高体重', value:Math.max(...visible.map(r=>r.kg)).toFixed(1), unit:'公斤'},
+        {label:'最低体重', value:Math.min(...visible.map(r=>r.kg)).toFixed(1), unit:'公斤'},
+        {label:'体重变化', value:signed(visible[visible.length - 1].kg - visible[0].kg), unit:'公斤'},
+      ];
+  return (
+    <>
+    <section
+      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label="孕期体重详情"
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <span className="review-detail-title">孕期体重</span>
+        <button type="button" className="review-detail-all-records" onClick={()=>setAllOpen(true)}>所有记录</button>
+      </div>
+      <div className="review-detail-content review-mood-detail-content">
+        <div className="review-mood-detail-top">
+          <div className="review-segment pw-tabs" role="tablist" aria-label="时间范围">
+            {PREG_W_MODES.map(item=>(
+              <button
+                key={item.key}
+                type="button"
+                role="tab"
+                className={mode === item.key ? 'is-active' : ''}
+                aria-selected={mode === item.key}
+                onClick={()=>{ setMode(item.key); setSel(null); }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="review-detail-section-stack">
+          <ReviewDetailSectionCard
+            iconClass="is-weight"
+            icon={<ReviewTrendLineIcon/>}
+            title="体重趋势"
+            subtitle={PREG_W_SUBTITLE[mode]}
+          >
+            <PregWeightChart mode={mode} selected={sel} onSelect={setSel}/>
+            <div className="pw-stats">
+              {stats.map(s=>(
+                <div key={s.label}>
+                  <span>{s.label}</span>
+                  <p><b>{s.value}</b>{s.unit ? <em>{s.unit}</em> : null}</p>
+                </div>
+              ))}
+            </div>
+          </ReviewDetailSectionCard>
+          {mode === 'preg' ? (
+            <ReviewDetailSectionCard
+              iconClass="is-weight"
+              icon={<PregScaleIcon/>}
+              title="孕期体重增长表"
+            >
+              <PregWeightTable/>
+            </ReviewDetailSectionCard>
+          ) : null}
+        </div>
+      </div>
+    </section>
+    <PregWeightAllRecordsPage open={open && allOpen} onClose={()=>setAllOpen(false)}/>
+    </>
+  );
+}
+
+/* ===== 怀孕回顾二级页：孕期血糖 ===== */
+const PG_COLOR = '#14CFCF';
+const PG_SLOTS = [
+  {key:'凌晨', short:'凌晨', base:5.4},
+  {key:'空腹', short:'空腹', base:4.7},
+  {key:'早餐后', short:'早后', base:6.6},
+  {key:'午餐前', short:'午前', base:5.0},
+  {key:'午餐后', short:'午后', base:6.8},
+  {key:'晚餐前', short:'晚前', base:5.7},
+  {key:'晚餐后', short:'晚后', base:6.6},
+  {key:'睡前', short:'睡前', base:5.6},
+];
+const PG_TABS = [['7d', '近7天'], ['30d', '近30天'], ['half', '近半年'], ['all', '全部']];
+const PG_DAY0 = pregWDay(2026, 11, 3);
+const PG_HALF0 = pregWDay(2026, 6, 3);
+const PG_DAILY_OFFS = Array.from({length:23}, (_, i)=>Math.round(i * 29 / 22));
+
+/* 近7天明细（示例数据）：空腹 / 早餐餐后2小时 / 午餐前后 / 晚餐前后 */
+const PG_WEEK_DAYS = [
+  {title:'今天 · 12月2日', fast:4.5, bf:{v:6.2, foods:['鸡蛋','牛奶','全麦面包'], sport:null}, lunch:{pre:4.8, post:5.9, foods:['白米饭','鸡蛋','西兰花'], sport:{name:'散步', min:20}}, dinner:null},
+  {title:'昨天 · 12月1日', fast:4.8, bf:{v:6.7, foods:['白面包','鸡蛋'], sport:null}, lunch:{pre:5.2, post:7.0, foods:['白面条','牛肉','西红柿'], sport:{name:'散步', min:15}}, dinner:{pre:5.3, post:6.8, foods:['牛肉','西兰花'], sport:null}},
+  {title:'11月30日 · 周一', fast:4.9, bf:{v:6.5, foods:['牛奶','燕麦'], sport:null}, lunch:{pre:5.0, post:7.2, foods:['白面条','鸡蛋'], sport:{name:'散步', min:40}}, dinner:{pre:5.2, post:6.6, foods:['菠菜','黄瓜','豆腐'], sport:null}},
+  {title:'11月29日 · 周日', fast:5.2, bf:{v:7.4, foods:['鸡蛋','牛奶'], sport:null}, lunch:{pre:5.3, post:6.9, foods:['牛肉','鸡蛋','豆腐','菠菜','黄瓜','西兰花','酸奶'], sport:null}, dinner:null},
+  {title:'11月28日 · 周六', fast:4.7, bf:{v:6.9, foods:['牛奶','燕麦'], sport:null}, lunch:{pre:5.0, post:7.0, foods:null, sport:{name:'散步', min:30}}, dinner:{pre:5.4, post:6.7, foods:['鸡肉','土豆','胡萝卜'], sport:null}},
+  {title:'11月27日 · 周五', fast:5.0, bf:{v:6.6, foods:['白面包','酸奶'], sport:null}, lunch:{pre:5.1, post:7.1, foods:['南瓜','小米粥','菠菜','豆腐'], sport:null}, dinner:null},
+  {title:'11月26日 · 周四', fast:4.8, bf:{v:6.3, foods:['鸡蛋','牛奶'], sport:null}, lunch:{pre:4.9, post:6.8, foods:['鸡肉','鸡蛋','西兰花','菠菜','豆腐','燕麦'], sport:{name:'瑜伽', min:20}}, dinner:{pre:5.0, post:6.5, foods:['生菜','鸡蛋'], sport:null}},
+];
+
+/* 7 天每条记录的「达标」规则（示意）：空腹/餐前 ≤5.3，餐后 ≤7.0 */
+function pgDayRecords(day){
+  const out = [];
+  if(day.fast != null) out.push({v:day.fast, lim:5.3});
+  if(day.bf) out.push({v:day.bf.v, lim:7.0});
+  ['lunch', 'dinner'].forEach(k=>{
+    const m = day[k];
+    if(m){ out.push({v:m.pre, lim:5.3}); out.push({v:m.post, lim:7.0}); }
+  });
+  return out;
+}
+const PG_7_RECS = PG_WEEK_DAYS.reduce((a, d)=>a.concat(pgDayRecords(d)), []);
+const PG_7_STATS = {
+  count: PG_7_RECS.length,
+  days: PG_WEEK_DAYS.length,
+  rate: (PG_7_RECS.filter(r=>r.v <= r.lim).length / PG_7_RECS.length * 100).toFixed(1) + '%',
+};
+
+/* 7 天按时段排列的值：凌晨、空腹、早后、午前、午后、晚前、晚后、睡前 */
+function pgDayVals(day){
+  return [
+    null,
+    day.fast,
+    day.bf ? day.bf.v : null,
+    day.lunch ? day.lunch.pre : null,
+    day.lunch ? day.lunch.post : null,
+    day.dinner ? day.dinner.pre : null,
+    day.dinner ? day.dinner.post : null,
+    null,
+  ];
+}
+
+function pgRand(n){
+  const x = Math.sin(n * 91.7 + 13.1) * 43758.5453;
+  return x - Math.floor(x);
+}
+function pgJit(base, n, amp){
+  return Math.round((base + (pgRand(n) - 0.5) * amp) * 10) / 10;
+}
+function pgSlotIdx(slot){ return PG_SLOTS.findIndex(s=>s.key === slot); }
+function pgBase(slot){ return PG_SLOTS[pgSlotIdx(slot)].base; }
+function pgMean(vals){
+  return Math.round(vals.reduce((s, v)=>s + v, 0) / vals.length * 10) / 10;
+}
+function pgMD(d){
+  const t = new Date(d * PREG_W_DAY_MS);
+  return (t.getUTCMonth() + 1) + '/' + t.getUTCDate();
+}
+function pgMonth(d){
+  return new Date(d * PREG_W_DAY_MS).getUTCMonth() + 1;
+}
+
+/** 每周数据（示例）：每周测量天数 days、测量次数 times、周平均 v */
+function pgWeekly(slot, weeks){
+  const si = pgSlotIdx(slot);
+  const base = pgBase(slot);
+  return Array.from({length:weeks}, (_, w)=>{
+    const days = 3 + Math.floor(pgRand(w * 7 + si * 3 + 1) * 4);
+    const times = days + Math.floor(pgRand(w * 13 + si * 5 + 2) * 3);
+    return {w, days, times, v:pgJit(base, w + si * 50, 0.8)};
+  });
+}
+
+function pgSeries(mode, slot){
+  const si = pgSlotIdx(slot);
+  if(mode === '30d'){
+    const base = pgBase(slot);
+    const pts = PG_DAILY_OFFS.map((off, i)=>({
+      f: off / 29,
+      v: (slot === '午餐后' && i === PG_DAILY_OFFS.length - 1) ? 5.9 : pgJit(base, i + si * 100, 1.0),
+      tip: pregWFullDate(PG_DAY0 + off),
+    }));
+    const labels = [0, 5, 10, 15, 20, 29].map(off=>({key:'d' + off, f: off / 29, text: pgMD(PG_DAY0 + off)}));
+    const count = pts.length;
+    return {pts, labels, stats:{count, days:count, avg:pgMean(pts.map(p=>p.v))}};
+  }
+  if(mode === 'half'){
+    const N = 27;
+    const wk = pgWeekly(slot, N);
+    const pts = wk.map(x=>({f: x.w / (N - 1), v: x.v, tip: pregWFullDate(PG_HALF0 + 7 * x.w) + ' 周平均'}));
+    const labels = [];
+    let last = -1;
+    wk.forEach(x=>{
+      const m = pgMonth(PG_HALF0 + 7 * x.w);
+      if(m !== last){
+        last = m;
+        labels.push({key:'m' + m, f: x.w / (N - 1), text: m + '月'});
+      }
+    });
+    return {
+      pts, labels,
+      stats:{
+        count: wk.reduce((s, x)=>s + x.times, 0),
+        days: wk.reduce((s, x)=>s + x.days, 0),
+        avg: pgMean(wk.map(x=>x.v)),
+      },
+    };
+  }
+  // 全部：本次孕期，孕0周起
+  const N = 25;
+  const wk = pgWeekly(slot, N);
+  const pts = wk.map(x=>({f: x.w / (N - 1), v: x.v, tip: '孕' + x.w + '周 平均'}));
+  const labels = [0, 6, 12, 18, 24].map(w=>({key:'g' + w, f: w / (N - 1), text: w === 0 ? '孕0周' : w + '周'}));
+  return {
+    pts, labels,
+    stats:{
+      count: wk.reduce((s, x)=>s + x.times, 0),
+      days: wk.reduce((s, x)=>s + x.days, 0),
+      avg: pgMean(wk.map(x=>x.v)),
+    },
+  };
+}
+
+function usePgWidth(){
+  const ref = React.useRef(null);
+  const [vw, setVw] = React.useState(0);
+  React.useLayoutEffect(()=>{
+    const el = ref.current;
+    if(!el) return undefined;
+    const update = ()=>setVw(el.clientWidth);
+    update();
+    if(typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return ()=>ro.disconnect();
+  }, []);
+  return [ref, vw];
+}
+
+/** 近30天 / 近半年 / 全部：单条折线，点击点位出现气泡 */
+function PgTrendChart({series, sel, onSelect}){
+  const [wrapRef, vw] = usePgWidth();
+  const W = Math.max(vw, 280);
+  const xL = 36;
+  const x0 = xL + 12;
+  const x1 = W - 20;
+  const TOP = 64;
+  const PLOT_H = PG_PLOT_H;
+  const H = TOP + PLOT_H + 44;
+  /* 纵轴按数据自适应：必须包含标准范围底带，再向数据两侧留出余量，让点之间拉开 */
+  const dMin = Math.min(...series.pts.map(p=>p.v));
+  const dMax = Math.max(...series.pts.map(p=>p.v));
+  const yLo = Math.floor(Math.min(PG_NORM.lo, dMin) - 0.5);
+  const yHi = Math.ceil(Math.max(PG_NORM.hi, dMax) + 0.5);
+  const ticks = [];
+  for(let t = yLo; t <= yHi; t += 2) ticks.push(t);
+  const yOf = v=>TOP + (yHi - v) / (yHi - yLo) * PLOT_H;
+  const xOf = f=>x0 + f * (x1 - x0);
+  const pts = series.pts.map(p=>({...p, x:xOf(p.f), y:yOf(p.v)}));
+  const selPt = sel != null ? pts[sel] : null;
+  const handleClick = e=>{
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    let bi = -1;
+    let bd = Infinity;
+    pts.forEach((p, i)=>{
+      const dx = Math.abs(p.x - x);
+      if(dx < bd){ bd = dx; bi = i; }
+    });
+    if(bi >= 0 && bd <= 14) onSelect(bi === sel ? null : bi);
+    else onSelect(null);
+  };
+  const tipLeft = selPt ? Math.min(Math.max(selPt.x, 64), W - 64) : 0;
+  return (
+    <div className="pw-chart pg-chart" ref={wrapRef}>
+      <svg width={W} height={H} viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label="血糖趋势" onClick={handleClick} style={{cursor:'pointer'}}>
+        <rect x={xL} width={W - 4 - xL} y={yOf(PG_NORM.hi)} height={yOf(PG_NORM.lo) - yOf(PG_NORM.hi)} fill="rgba(20,207,207,0.12)"/>
+        {ticks.map(t=>(
+          <g key={t}>
+            <line x1={xL} x2={W - 4} y1={yOf(t)} y2={yOf(t)} stroke="rgba(0,0,0,0.1)" strokeWidth="1" strokeDasharray="4 4"/>
+            <text className="pw-y" x={xL - 8} y={yOf(t) + 4} textAnchor="end">{t}</text>
+          </g>
+        ))}
+        {selPt ? <line x1={selPt.x} x2={selPt.x} y1={TOP - 16} y2={selPt.y - 8} stroke="rgba(0,0,0,0.4)" strokeWidth="1"/> : null}
+        <polyline points={pts.map(p=>p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ')} fill="none" stroke={PG_COLOR} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+        {pts.map((p, i)=>{
+          const isSel = i === sel;
+          return (
+            <g key={i}>
+              <circle cx={p.x} cy={p.y} r="14" fill="transparent"/>
+              <circle cx={p.x} cy={p.y} r={isSel ? 4 : 2.5} fill="#fff" stroke={PG_COLOR} strokeWidth={isSel ? 2.5 : 1.5}/>
+            </g>
+          );
+        })}
+        {series.labels.map(l=>(
+          <text key={l.key} className="pw-x" x={xOf(l.f)} y={TOP + PLOT_H + 22} textAnchor="middle">{l.text}</text>
+        ))}
+      </svg>
+      {selPt ? (
+        <div className="pw-tip" role="status" style={{left:tipLeft}}>
+          <b>{selPt.v.toFixed(1)}<i>mmol/L</i></b>
+          <span>{selPt.tip}</span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/* 血糖趋势图纵轴：1–9，标准范围 3.3–6.7 mmol/L（浅青色底带） */
+const PG_Y_MIN = 1;
+const PG_Y_MAX = 9;
+const PG_TICKS = [1, 3, 5, 7, 9];
+const PG_NORM = {lo: 3.3, hi: 6.7};
+const PG_PLOT_H = 200;
+function pgYOf(top, v){ return top + (PG_Y_MAX - v) / (PG_Y_MAX - PG_Y_MIN) * PG_PLOT_H; }
+
+const PG_DAY_LABELS = ['今天', '昨天', '前天', '11月29日', '11月28日', '11月27日', '11月26日'];
+
+/** 近7天：每天一条线，点击任意点位出现气泡（同时切换到该天） */
+function PgWeekChart({selDay=0, onSelectDay}){
+  const [wrapRef, vw] = usePgWidth();
+  const [sel, setSel] = React.useState(null);
+  React.useEffect(()=>{
+    if(sel && sel.di !== selDay) setSel(null);
+  }, [selDay]);
+  const W = Math.max(vw, 280);
+  const xL = 36;
+  const x0 = xL + 12;
+  const x1 = W - 20;
+  const TOP = 64;
+  const PLOT_H = PG_PLOT_H;
+  const H = TOP + PLOT_H + 44;
+  const yOf = v=>pgYOf(TOP, v);
+  const xOf = i=>x0 + (i + 0.5) / PG_SLOTS.length * (x1 - x0);
+  const lines = PG_WEEK_DAYS.map((day, di)=>({
+    di,
+    isToday: di === selDay,
+    pts: pgDayVals(day).map((v, i)=>(v != null ? {x:xOf(i), y:yOf(v), v, i, di} : null)).filter(Boolean),
+  }));
+  const ordered = lines.slice().reverse();
+  const selLine = sel ? lines[sel.di] : null;
+  const selPt = selLine ? selLine.pts.find(p=>p.i === sel.i) || null : null;
+  const tipLeft = selPt ? Math.min(Math.max(selPt.x, 64), W - 64) : 0;
+  /* 点击线的范围内即可：取今天这条线上 x 方向最近的点（半个时段宽度内有效） */
+  const handleClick = e=>{
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    let best = null;
+    let bd = Infinity;
+    lines[selDay].pts.forEach(p=>{
+      const dx = Math.abs(p.x - x);
+      if(dx < bd){ bd = dx; best = p; }
+    });
+    const half = (x1 - x0) / PG_SLOTS.length / 2;
+    if(best && bd <= half && !(sel && sel.i === best.i)) setSel({di:best.di, i:best.i});
+    else setSel(null);
+  };
+  return (
+    <div className="pw-chart pg-chart" ref={wrapRef}>
+      <svg width={W} height={H} viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label="近7天血糖时段变化" onClick={handleClick} style={{cursor:'pointer'}}>
+        <rect x={xL} width={W - 4 - xL} y={yOf(PG_NORM.hi)} height={yOf(PG_NORM.lo) - yOf(PG_NORM.hi)} fill="rgba(20,207,207,0.12)"/>
+        {PG_TICKS.map(t=>(
+          <g key={t}>
+            <line x1={xL} x2={W - 4} y1={yOf(t)} y2={yOf(t)} stroke="rgba(0,0,0,0.1)" strokeWidth="1" strokeDasharray="4 4"/>
+            <text className="pw-y" x={xL - 8} y={yOf(t) + 4} textAnchor="end">{t}</text>
+          </g>
+        ))}
+        {selPt ? <line x1={selPt.x} x2={selPt.x} y1={TOP - 16} y2={selPt.y - 8} stroke="rgba(0,0,0,0.4)" strokeWidth="1"/> : null}
+        {ordered.map(line=>{
+          const color = line.isToday ? PG_COLOR : 'rgba(20,207,207,0.3)';
+          return (
+            <g key={line.di}>
+              <polyline
+                points={line.pts.map(p=>p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ')}
+                fill="none"
+                stroke={color}
+                strokeWidth={line.isToday ? 2.5 : 1.5}
+                strokeDasharray={line.isToday ? undefined : '4 4'}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {line.pts.map(p=>{
+                const isSel = sel && sel.di === p.di && sel.i === p.i;
+                return (
+                  <g key={p.i}>
+                    <circle
+                      cx={p.x}
+                      cy={p.y}
+                      r={isSel ? 6 : (line.isToday ? 4.5 : 2.5)}
+                      fill={line.isToday || isSel ? '#fff' : color}
+                      stroke={isSel || line.isToday ? PG_COLOR : color}
+                      strokeWidth={isSel ? 3 : (line.isToday ? 2.5 : 1)}
+                    />
+                  </g>
+                );
+              })}
+              {line.isToday ? line.pts.map((p, i)=>(
+                <text key={'t' + i} className="pg-val" x={p.x} y={p.y - 10} textAnchor="middle">{p.v.toFixed(1)}</text>
+              )) : null}
+            </g>
+          );
+        })}
+        {PG_SLOTS.map((s, i)=>(
+          <text key={s.key} className="pw-x" x={xOf(i)} y={TOP + PLOT_H + 22} textAnchor="middle">{s.short}</text>
+        ))}
+      </svg>
+      {selPt ? (
+        <div className="pw-tip" role="status" style={{left:tipLeft}}>
+          <b>{selPt.v.toFixed(1)}<i>mmol/L</i></b>
+          <span>{PG_DAY_LABELS[selPt.di]} · {PG_SLOTS[selPt.i].key}</span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/* 升糖分类：高 GI 食物单独列出，其余归为低 GI */
+const PG_HIGH_GI = ['白米饭', '白面条', '白面包', '土豆', '小米粥', '南瓜'];
+function pgGiSplit(foods){
+  return {
+    low: foods.filter(f=>!PG_HIGH_GI.includes(f)),
+    high: foods.filter(f=>PG_HIGH_GI.includes(f)),
+  };
+}
+
+function pgRow(label, value, sub, foods, sport){
+  const gi = foods ? pgGiSplit(foods) : null;
+  return (
+    <div className="pg-tr" role="row" key={label}>
+      <span className="pg-meal">{label}</span>
+      <span className="pg-cell">{value != null ? (<><b>{value}</b>{sub ? <em>{sub}</em> : null}</>) : '--'}</span>
+      <span className="pg-cell pg-gi">{gi ? (
+        <>
+          {gi.low.length ? <span className="pg-gi-line is-low"><i>低GI</i>{gi.low.join('、')}</span> : null}
+          {gi.high.length ? <span className="pg-gi-line is-high"><i>高GI</i>{gi.high.join('、')}</span> : null}
+        </>
+      ) : null}</span>
+      <span className="pg-cell">{sport ? (<><span>{sport.name}</span><em>{sport.min}分钟</em></>) : '--'}</span>
+    </div>
+  );
+}
+
+function PgMealTable(){
+  return (
+    <div className="pg-table" role="table" aria-label="血糖与饮食运动">
+      <div className="pg-tr is-head" role="row">
+        <span>时段</span>
+        <span>血糖(mmol/L)</span>
+        <span>升糖</span>
+        <span>运动</span>
+      </div>
+      {PG_WEEK_DAYS.map(d=>(
+        <React.Fragment key={d.title}>
+          <div className="pg-group" role="row">{d.title}</div>
+          {pgRow('空腹', d.fast != null ? d.fast.toFixed(1) : null, null, null, null)}
+          {pgRow('早餐', d.bf ? d.bf.v.toFixed(1) : null, d.bf ? '餐后2小时' : null, d.bf ? d.bf.foods : null, d.bf ? d.bf.sport : null)}
+          {pgRow('午餐', d.lunch ? d.lunch.pre.toFixed(1) + ' → ' + d.lunch.post.toFixed(1) : null, d.lunch ? '餐前 → 餐后' : null, d.lunch ? d.lunch.foods : null, d.lunch ? d.lunch.sport : null)}
+          {pgRow('晚餐', d.dinner ? d.dinner.pre.toFixed(1) + ' → ' + d.dinner.post.toFixed(1) : null, d.dinner ? '餐前 → 餐后' : null, d.dinner ? d.dinner.foods : null, d.dinner ? d.dinner.sport : null)}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
+/* 所有记录：仅血糖值，按日期 × 时段排列 */
+const PG_DAY_DATES = ['12-2', '12-1', '11-30', '11-29', '11-28', '11-27', '11-26'];
+function PgGlucoseAllTable(){
+  const fmt = v=>(v != null ? v.toFixed(1) : '');
+  return (
+    <div className="pg-all-table" role="table" aria-label="血糖表">
+      <div className="pg-all-tr is-head" role="row">
+        <span>日期</span>
+        {PG_SLOTS.map(s=>(<span key={s.key}>{s.short}</span>))}
+      </div>
+      {PG_WEEK_DAYS.map((d, i)=>{
+        const vals = pgDayVals(d);
+        return (
+          <div className="pg-all-tr" role="row" key={d.title}>
+            <span>{PG_DAY_DATES[i]}</span>
+            {vals.map((v, k)=>(<span key={k}>{fmt(v)}</span>))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function PregGlucoseAllRecordsPage({open, onClose}){
+  return (
+    <section
+      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label="孕期血糖所有记录"
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <span className="review-detail-title">所有记录</span>
+      </div>
+      <div className="review-detail-content review-mood-detail-content">
+        <div className="review-detail-section-stack">
+          <PgGlucoseAllTable/>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PregGlucoseDetailPage({open, onClose}){
+  const [tab, setTab] = React.useState('7d');
+  const [allOpen, setAllOpen] = React.useState(false);
+  const [slot, setSlot] = React.useState('午餐后');
+  const [sel, setSel] = React.useState(null);
+  const [weekDay, setWeekDay] = React.useState(0);
+  React.useEffect(()=>{
+    if(open){
+      setTab('7d');
+      setSlot('午餐后');
+      setSel(null);
+      setWeekDay(0);
+    } else {
+      setAllOpen(false);
+    }
+  }, [open]);
+  const pickTab = key=>{ setTab(key); setSel(null); };
+  const pickSlot = v=>{ setSlot(v); setSel(null); };
+  const series = tab === '7d' ? null : pgSeries(tab, slot);
+  const subtitle = {
+    '7d': '2026年11月26日-今天',
+    '30d': '2026年11月3日-今天',
+    half: '2026年6月3日-今天',
+    all: '本次孕期全部记录',
+  }[tab];
+  const cells = tab === '7d'
+    ? [
+        {label:'测量次数', value:PG_7_STATS.count, unit:'次'},
+        {label:'测量天数', value:PG_7_STATS.days, unit:'天'},
+        {label:'总达标率', value:PG_7_STATS.rate, unit:''},
+      ]
+    : [
+        {label:'测量次数', value:series.stats.count, unit:'次'},
+        {label:'测量天数', value:series.stats.days, unit:'天'},
+        {label:'平均血糖', value:series.stats.avg.toFixed(1), unit:'mmol/L'},
+      ];
+  return (
+    <>
+    <section
+      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label="孕期血糖详情"
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <span className="review-detail-title">孕期血糖</span>
+        <button type="button" className="review-detail-all-records" onClick={()=>setAllOpen(true)}>所有记录</button>
+      </div>
+      <div className="review-detail-content review-mood-detail-content">
+        <div className="review-mood-detail-top">
+          <div className="review-segment pw-tabs" role="tablist" aria-label="时间范围">
+            {PG_TABS.map(([key, label])=>(
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                className={tab === key ? 'is-active' : ''}
+                aria-selected={tab === key}
+                onClick={()=>pickTab(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="review-detail-section-stack">
+          <ReviewDetailSectionCard
+            iconClass="is-preg-glucose"
+            icon={<PregDropIcon/>}
+            title="血糖趋势"
+            subtitle={subtitle}
+          >
+            {tab !== '7d' ? (
+              <div className="pg-select-row">
+                <select className="pg-select" aria-label="检测时段" value={slot} onChange={e=>pickSlot(e.target.value)}>
+                  {PG_SLOTS.map(s=>(<option key={s.key} value={s.key}>{s.key}</option>))}
+                </select>
+              </div>
+            ) : null}
+            {tab === '7d' ? <PgWeekChart selDay={weekDay} onSelectDay={setWeekDay}/> : <PgTrendChart series={series} sel={sel} onSelect={setSel}/>}
+            <div className="pw-legend">
+              {tab === '7d' ? (
+                <div className="pg-day-chips" role="tablist" aria-label="选择日期">
+                  {[0, 1, 2, Math.max(3, weekDay)].map(i=>{
+                    const label = PG_DAY_LABELS[i];
+                    return (
+                    <button
+                      key={i}
+                      type="button"
+                      role="tab"
+                      className={weekDay === i ? 'is-active' : ''}
+                      aria-selected={weekDay === i}
+                      onClick={()=>setWeekDay(i)}
+                    >
+                      <i style={{background:weekDay === i ? PG_COLOR : 'rgba(20,207,207,0.35)'}}/>{label}
+                    </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <span><i className="is-dot" style={{background:PG_COLOR}}/>{slot}血糖</span>
+              )}
+            </div>
+            <div className="pw-stats">
+              {cells.map(c=>(
+                <div key={c.label}>
+                  <span>{c.label}</span>
+                  <p><b>{c.value}</b>{c.unit ? <em>{c.unit}</em> : null}</p>
+                </div>
+              ))}
+            </div>
+          </ReviewDetailSectionCard>
+          {tab !== 'all' ? (
+            <ReviewDetailSectionCard
+              iconClass="is-preg-glucose"
+              icon={<PregDropIcon/>}
+              title="血糖与饮食运动"
+              subtitle="近7天数据情况"
+            >
+              <PgMealTable/>
+            </ReviewDetailSectionCard>
+          ) : null}
+        </div>
+      </div>
+    </section>
+    <PregGlucoseAllRecordsPage open={open && allOpen} onClose={()=>setAllOpen(false)}/>
+    </>
+  );
+}
+
+/* ===== 怀孕回顾二级页：胎儿估重 ===== */
+const FT_COLOR = '#E8709A';
+const FT_PCTS = [5, 10, 50, 90, 95];
+const FT_METRICS = [
+  {key:'efw', label:'估重', unit:'g', yMax:4400, ticks:[0, 800, 1600, 2400, 3200, 4000],
+    median:[[14, 95], [20, 330], [24, 690], [28, 1300], [32, 1950], [36, 2650], [40, 3400]]},
+  {key:'bpd', label:'双顶径', unit:'mm', yMax:110, ticks:[0, 20, 40, 60, 80, 100],
+    median:[[14, 30], [20, 47], [24, 60], [28, 71], [32, 81], [36, 89], [40, 95]]},
+  {key:'hc', label:'头围', unit:'mm', yMax:480, ticks:[0, 100, 200, 300, 400],
+    median:[[14, 108], [20, 172], [24, 218], [28, 259], [32, 293], [36, 318], [40, 333]]},
+  {key:'ac', label:'腹围', unit:'mm', yMax:480, ticks:[0, 80, 160, 240, 320, 400],
+    median:[[14, 78], [20, 150], [24, 200], [28, 245], [32, 285], [36, 320], [40, 350]]},
+  {key:'fl', label:'股骨长', unit:'mm', yMax:90, ticks:[0, 20, 40, 60, 80],
+    median:[[14, 15], [20, 31], [24, 43], [28, 52.5], [32, 60], [36, 66], [40, 71]]},
+];
+// 每项为 [测量值, 百分位]
+const FT_RECORDS = [
+  {wk:15, date:'8/31', efw:[120, 42], bpd:[32, 46], hc:[114, 42], ac:[80, 30], fl:[17, 43]},
+  {wk:20, date:'10/6', efw:[320, 38], bpd:[46, 48], hc:[168, 41], ac:[145, 44], fl:[30, 39]},
+  {wk:24, date:'11/3', efw:[680, 45], bpd:[59, 46], hc:[220, 45], ac:[195, 42], fl:[42, 46]},
+  {wk:28, date:'12/1', efw:[1280, 42], bpd:[70, 49], hc:[260, 47], ac:[235, 40], fl:[51, 43]},
+];
+
+function ftMedian(m, w){
+  const pts = m.median;
+  if(w <= pts[0][0]) return pts[0][1];
+  for(let i = 1; i < pts.length; i++){
+    if(w <= pts[i][0]){
+      const [w0, v0] = pts[i - 1];
+      const [w1, v1] = pts[i];
+      return v0 + (v1 - v0) * (w - w0) / (w1 - w0);
+    }
+  }
+  return pts[pts.length - 1][1];
+}
+/** 参考曲线（示意）：以中位数为基准，随孕周增大离散度 */
+function ftCurve(m, w, p){
+  const s = 0.09 + 0.11 * (w - 14) / 26;
+  const k = {5:-1.285, 10:-1, 50:0, 90:1, 95:1.285}[p];
+  return ftMedian(m, w) * (1 + k * s);
+}
+function ftAssess(p){
+  return p < 10 ? '偏小' : (p > 90 ? '偏大' : '适宜');
+}
+function ftJin(g){ return (g / 500).toFixed(2); }
+
+function ftFmt(v){
+  return Number(v).toLocaleString('en-US');
+}
+
+function FtChart({metric, sel, onSelect}){
+  const [wrapRef, vw] = usePgWidth();
+  const W = Math.max(vw, 280);
+  const xL = 40;
+  const x0 = xL + 8;
+  const x1 = W - 40;
+  const TOP = 76;
+  const PLOT_H = 220;
+  const H = TOP + PLOT_H + 44;
+  const yOf = v=>TOP + (1 - v / metric.yMax) * PLOT_H;
+  const xOf = w=>x0 + (w - 14) / 26 * (x1 - x0);
+  const weeks = [];
+  for(let w = 14; w <= 40; w++) weeks.push(w);
+  const curves = FT_PCTS.map(p=>({p, pts:weeks.map(w=>[xOf(w), yOf(ftCurve(metric, w, p))])}));
+  const line = pts=>pts.map(q=>q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ');
+  const c10 = curves.find(c=>c.p === 10).pts;
+  const c90 = curves.find(c=>c.p === 90).pts;
+  const band = line(c90) + ' ' + line(c10.slice().reverse());
+  // 右侧百分位标签：从上到下排布，保证不重叠
+  const rawY = FT_PCTS.slice().reverse().map(p=>({p, y:yOf(ftCurve(metric, 40, p))}));
+  const labelY = [];
+  rawY.forEach((o, i)=>{
+    const y = i === 0 ? o.y : Math.max(o.y, labelY[i - 1].y + 14);
+    labelY.push({p:o.p, y});
+  });
+  const recs = FT_RECORDS.map((r, i)=>({i, r, x:xOf(r.wk), y:yOf(r[metric.key][0]), v:r[metric.key][0], pct:r[metric.key][1]}));
+  const selRec = sel != null ? recs[sel] : null;
+  const handleClick = e=>{
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    let bi = -1;
+    let bd = Infinity;
+    recs.forEach((p, i)=>{
+      const dx = Math.abs(p.x - x);
+      if(dx < bd){ bd = dx; bi = i; }
+    });
+    if(bi >= 0 && bd <= 18) onSelect(bi === sel ? null : bi);
+    else onSelect(null);
+  };
+  const tipLeft = selRec ? Math.min(Math.max(selRec.x, 66), W - 66) : 0;
+  return (
+    <div className="pw-chart ft-chart" ref={wrapRef}>
+      <svg width={W} height={H} viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={metric.label + '生长曲线'} onClick={handleClick} style={{cursor:'pointer'}}>
+        <text className="pw-y" x="4" y={TOP - 10} textAnchor="start">{metric.unit}</text>
+        {metric.ticks.map(t=>(
+          <g key={t}>
+            <line x1={xL} x2={x1} y1={yOf(t)} y2={yOf(t)} stroke="rgba(0,0,0,0.1)" strokeWidth="1" strokeDasharray="4 4"/>
+            <text className="pw-y" x={xL - 8} y={yOf(t) + 4} textAnchor="end">{ftFmt(t)}</text>
+          </g>
+        ))}
+        {[14, 18, 22, 26, 30, 34, 38, 40].map(w=>(
+          <g key={w}>
+            <line x1={xOf(w)} x2={xOf(w)} y1={TOP} y2={TOP + PLOT_H} stroke="rgba(0,0,0,0.08)" strokeWidth="1" strokeDasharray="4 4"/>
+            <text className="pw-x" x={xOf(w)} y={TOP + PLOT_H + 22} textAnchor="middle">{w}</text>
+          </g>
+        ))}
+        <text className="pw-y" x={W - 4} y={TOP + PLOT_H + 40} textAnchor="end">孕周</text>
+        <polygon points={band} fill="rgba(232,112,154,0.16)"/>
+        {curves.map(c=>(
+          <polyline key={c.p} points={line(c.pts)} fill="none" stroke={FT_COLOR} strokeOpacity={c.p === 50 ? 0.7 : 0.45} strokeWidth={c.p === 50 ? 2 : 1} strokeLinejoin="round"/>
+        ))}
+        {labelY.map(o=>(
+          <text key={o.p} className="pw-y" x={x1 + 6} y={o.y + 4} textAnchor="start">{o.p}%</text>
+        ))}
+        {selRec ? <line x1={selRec.x} x2={selRec.x} y1={TOP - 12} y2={TOP + PLOT_H} stroke={FT_COLOR} strokeOpacity="0.5" strokeWidth="1.5"/> : null}
+        <polyline points={recs.map(p=>p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ')} fill="none" stroke={FT_COLOR} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+        {recs.map(p=>{
+          const isSel = p.i === sel;
+          return (
+            <g key={p.i}>
+              <circle cx={p.x} cy={p.y} r="16" fill="transparent"/>
+              {isSel
+                ? <circle cx={p.x} cy={p.y} r="7" fill="#fff" stroke={FT_COLOR} strokeWidth="3.5"/>
+                : <circle cx={p.x} cy={p.y} r="5" fill={FT_COLOR} stroke="#fff" strokeWidth="2"/>}
+              {!isSel ? <text className="ft-val" x={p.x} y={p.y - 12} textAnchor="middle">{ftFmt(p.v)}</text> : null}
+            </g>
+          );
+        })}
+      </svg>
+      {selRec ? (
+        <div className="pw-tip" role="status" style={{left:tipLeft}}>
+          <b>{ftFmt(selRec.v)}<i>{metric.unit}</i></b>
+          {metric.key === 'efw' ? <span>{ftJin(selRec.v)}斤</span> : null}
+          <span>{selRec.r.date} · 孕{selRec.r.wk}周</span>
+          <span className="ft-tip-p">百分位数 {selRec.pct}%</span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function FtTable({all}){
+  const [open, setOpen] = React.useState(false);
+  const rows = FT_RECORDS.slice().reverse();
+  const canFold = !all && rows.length > 3;
+  const shown = (all || open || !canFold) ? rows : rows.slice(0, 3);
+  const cols = [['efw', '估重(g)'], ['bpd', '双顶径'], ['hc', '头围'], ['ac', '腹围'], ['fl', '股骨长']];
+  return (
+    <>
+      <div className="ft-table" role="table" aria-label="胎宝宝生长记录">
+        <div className="ft-tr is-head" role="row">
+          <span>孕周</span>
+          {cols.map(([k, label])=>(<span key={k}>{label}</span>))}
+        </div>
+        {shown.map(r=>(
+          <div className="ft-tr" role="row" key={r.wk}>
+            <span className="ft-wk"><b>{r.wk}周</b><em>{r.date}</em></span>
+            {cols.map(([k])=>(
+              <span key={k} className="ft-cell"><b>{ftFmt(r[k][0])}</b>{k === 'efw' ? <em>{ftJin(r[k][0])}斤</em> : null}<em>P{r[k][1]}</em></span>
+            ))}
+          </div>
+        ))}
+      </div>
+      <p className="ft-note">除估重外，其余测量指标单位均为mm。P代表百分位数。</p>
+      {canFold ? (
+        <button type="button" className="ft-more" onClick={()=>setOpen(v=>!v)}>
+          {open ? '收起记录' : '展开更多记录'}
+          <svg viewBox="0 0 24 24" aria-hidden="true" style={open ? {transform:'rotate(180deg)'} : undefined}><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+function FetalAllRecordsPage({open, onClose}){
+  return (
+    <section
+      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label="胎儿估重所有记录"
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <span className="review-detail-title">所有记录</span>
+      </div>
+      <div className="review-detail-content review-mood-detail-content">
+        <div className="review-detail-section-stack">
+          <div className="ft-plain-table"><FtTable all/></div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FetalWeightDetailPage({open, onClose}){
+  const [metricKey, setMetricKey] = React.useState('efw');
+  const [sel, setSel] = React.useState(null);
+  const [allOpen, setAllOpen] = React.useState(false);
+  React.useEffect(()=>{
+    if(open){
+      setMetricKey('efw');
+      setSel(null);
+    } else {
+      setAllOpen(false);
+    }
+  }, [open]);
+  const metric = FT_METRICS.find(m=>m.key === metricKey);
+  const latest = FT_RECORDS[FT_RECORDS.length - 1];
+  const latestP = latest[metric.key][1];
+  return (
+    <>
+    <section
+      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label="胎儿估重详情"
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <div className="pd-nav-tabs is-five" role="tablist" aria-label="测量指标">
+          {FT_METRICS.map(m=>(
+            <button
+              key={m.key}
+              type="button"
+              role="tab"
+              className={metricKey === m.key ? 'is-active' : ''}
+              aria-selected={metricKey === m.key}
+              style={metricKey === m.key ? {'--pd-tab':FT_COLOR} : undefined}
+              onClick={()=>{ setMetricKey(m.key); setSel(null); }}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="review-detail-all-records" onClick={()=>setAllOpen(true)}>所有记录</button>
+      </div>
+      <div className="review-detail-content review-mood-detail-content ft-detail-content">
+        <div className="review-detail-section-stack">
+          <ReviewDetailSectionCard
+            iconClass="is-preg-fetal"
+            icon={<ReviewTrendLineIcon/>}
+            title={metric.label + '生长曲线'}
+          >
+            <FtChart metric={metric} sel={sel} onSelect={setSel}/>
+            <div className="pw-legend">
+              <span><i className="is-dot" style={{background:FT_COLOR}}/>记录</span>
+              <span><i className="is-band" style={{background:'rgba(232,112,154,0.2)'}}/>生长参考范围</span>
+            </div>
+            <div className="pw-stats">
+              <div><span>检查次数</span><p><b>{FT_RECORDS.length}</b><em>次</em></p></div>
+              <div><span>最新百分位</span><p><b>{latestP}%</b></p></div>
+              <div><span>最新估重</span><p><b>{ftJin(latest.efw[0])}</b><em>斤</em></p></div>
+            </div>
+          </ReviewDetailSectionCard>
+        </div>
+      </div>
+    </section>
+    <FetalAllRecordsPage open={open && allOpen} onClose={()=>setAllOpen(false)}/>
+    </>
+  );
+}
+
+function ReviewMoreFoot(){
+  return (
+    <div className="review-more-foot" aria-hidden="true">
+      <i/><span>更多回顾项目将陆续上线</span><i/>
     </div>
   );
 }
@@ -20114,7 +22826,7 @@ function LoveDetailPage({open, onClose}){
   );
 }
 
-function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManagePhase='none', onWeightManageChange, weightAssessValues=null, onWeightAssessValuesChange, openCycleDetailRequest=0, onCycleDetailRequestHandled, onCycleDetailReturn, openWeightDetailRequest=0, onWeightDetailRequestHandled, onWeightDetailReturn, openWeightGoalDetailRequest=0, onWeightGoalDetailRequestHandled, onWeightGoalDetailReturn, onWeightGoalGoCheckIn, openDietDetailRequest=0, onDietDetailRequestHandled, onDietDetailReturn, openMoodDetailRequest=0, onMoodDetailRequestHandled, onMoodDetailReturn, openSymptomDetailRequest=0, onSymptomDetailRequestHandled, onSymptomDetailReturn, symptomLongChart='ultimate', shareState, onShareStateChange, onOpenPartnerPreview}){
+function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManagePhase='none', onWeightManageChange, weightAssessValues=null, onWeightAssessValuesChange, openCycleDetailRequest=0, onCycleDetailRequestHandled, onCycleDetailReturn, openWeightDetailRequest=0, onWeightDetailRequestHandled, onWeightDetailReturn, openWeightGoalDetailRequest=0, onWeightGoalDetailRequestHandled, onWeightGoalDetailReturn, onWeightGoalGoCheckIn, openDietDetailRequest=0, onDietDetailRequestHandled, onDietDetailReturn, openMoodDetailRequest=0, onMoodDetailRequestHandled, onMoodDetailReturn, openSymptomDetailRequest=0, onSymptomDetailRequestHandled, onSymptomDetailReturn, symptomLongChart='ultimate', reviewStage='pregnant', shareState, onShareStateChange, onOpenPartnerPreview}){
   const [reviewSearchOpen, setReviewSearchOpen] = useState(false);
   const [cycleUpdated, setCycleUpdated] = useState(true);
   const [cycleDetailOpen, setCycleDetailOpen] = useState(false);
@@ -20133,7 +22845,17 @@ function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManage
   const [beverageDetailOpen, setBeverageDetailOpen] = useState(false);
   const [skinDetailOpen, setSkinDetailOpen] = useState(false);
   const [symptomDetailOpen, setSymptomDetailOpen] = useState(false);
+  const [ovulationDetailOpen, setOvulationDetailOpen] = useState(false);
+  const [goldenDetailOpen, setGoldenDetailOpen] = useState(false);
+  const [hormoneDetail, setHormoneDetail] = useState({open:false, tab:'hcg'});
+  const [pregWeightOpen, setPregWeightOpen] = useState(false);
+  const [pregGlucoseOpen, setPregGlucoseOpen] = useState(false);
+  const [pregFetalOpen, setPregFetalOpen] = useState(false);
   const isPeriodMode = mode === '经期';
+  // Tweaks：备孕回顾只保留 月经周期 / 经期健康度 / 体重 / 心情 / 饮食 / 黄金受孕期 / 排卵试纸
+  const isTryingMode = reviewStage === 'trying';
+  const isPregnantMode = reviewStage === 'pregnant';
+  const showOverview = isPeriodMode || isTryingMode || isPregnantMode;
   const I = window.Icon;
   const ReviewSearchOverlay = window.ReviewSearchOverlay;
 
@@ -20177,9 +22899,9 @@ function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManage
   }, [openSymptomDetailRequest]);
 
   return (
-    <main className={'review-page' + (isPeriodMode ? ' is-compact-overview' : '') + (reviewSearchOpen ? ' is-review-search-open' : '')} aria-label="回顾">
+    <main className={'review-page' + (showOverview ? ' is-compact-overview' : '') + (reviewSearchOpen ? ' is-review-search-open' : '')} aria-label="回顾">
       <div className="review-nav">
-        {!isPeriodMode ? <button
+        {!showOverview ? <button
           type="button"
           className="review-nav-search"
           aria-label="搜索"
@@ -20191,12 +22913,11 @@ function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManage
         <span className="review-nav-title">回顾</span>
       </div>
       <div className="review-content">
-        <p className="review-page-greeting">已记录 <b>350</b>天，共<b>{isPeriodMode ? 9 : 7}</b>项{isPeriodMode ? '回顾' : '可回顾'}</p>
-
-      {isPeriodMode ? (
+      {showOverview ? (
         <>
-        {isMember ? <PeriodHealthImageCard/> : null}
+        {isMember && !isTryingMode && !isPregnantMode ? <PeriodHealthImageCard/> : null}
         <ReviewPeriodOverview
+          variant={isPregnantMode ? 'pregnant' : (isTryingMode ? 'trying' : 'period')}
           cycleUpdated={cycleUpdated}
           weightManagePhase={weightManagePhase}
           weightGoalValues={weightAssessValues}
@@ -20213,6 +22934,12 @@ function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManage
           onOpenLove={()=>setLoveDetailOpen(true)}
           onOpenSymptom={()=>setSymptomDetailOpen(true)}
           onOpenStool={()=>setStoolDetailOpen(true)}
+          onOpenOvulation={()=>setOvulationDetailOpen(true)}
+          onOpenGolden={()=>setGoldenDetailOpen(true)}
+          onOpenHormone={(tab)=>setHormoneDetail({open:true, tab})}
+          onOpenPregWeight={()=>setPregWeightOpen(true)}
+          onOpenPregGlucose={()=>setPregGlucoseOpen(true)}
+          onOpenPregFetal={()=>setPregFetalOpen(true)}
         />
         </>
       ) : <>
@@ -20360,6 +23087,12 @@ function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManage
       />
       <StoolDetailPage open={stoolDetailOpen} onClose={()=>setStoolDetailOpen(false)}/>
       <LoveDetailPage open={loveDetailOpen} onClose={()=>setLoveDetailOpen(false)}/>
+      <OvulationStripDetailPage open={ovulationDetailOpen} onClose={()=>setOvulationDetailOpen(false)}/>
+      <GoldenPeriodDetailPage open={goldenDetailOpen} onClose={()=>setGoldenDetailOpen(false)}/>
+      <PregHormoneDetailPage open={hormoneDetail.open} initialTab={hormoneDetail.tab} onClose={()=>setHormoneDetail(prev=>({...prev, open:false}))}/>
+      <PregWeightDetailPage open={pregWeightOpen} onClose={()=>setPregWeightOpen(false)}/>
+      <PregGlucoseDetailPage open={pregGlucoseOpen} onClose={()=>setPregGlucoseOpen(false)}/>
+      <FetalWeightDetailPage open={pregFetalOpen} onClose={()=>setPregFetalOpen(false)}/>
       <BeverageDetailPage open={beverageDetailOpen} onClose={()=>setBeverageDetailOpen(false)}/>
       <SkinDetailPage open={skinDetailOpen} onClose={()=>setSkinDetailOpen(false)}/>
       <SymptomDetailPage

@@ -141,7 +141,7 @@
   font-weight:600;
 }
 .review-page.is-compact-overview .review-content{
-  padding:2px 12px 14px;
+  padding:8px 12px 14px;
 }
 .review-page.is-compact-overview .review-page-greeting{
   margin:0 0 12px;
@@ -4520,6 +4520,11 @@
 .review-cycle-detail.is-cycle-ai-detail.is-open,
 .review-cycle-detail.is-fullscreen-detail.is-open{
   transform:translateX(-50%);
+}
+/* 全屏二级页是 fixed，不受 .phone 的 overflow:hidden 裁剪；滑入/滑出时会在手机右侧漏出一条灰色。
+   只在左右方向裁剪手机框（上下保持放开，不影响顶部气泡） */
+.phone{
+  clip-path:inset(-9999px 0 -9999px 0);
 }
 .review-detail-nav{
   height:44px;
@@ -17046,3 +17051,1951 @@
 .wg-prog-ring-copy b i{ font-size:13px; }
 .wg-prog-ring-copy small{ font-size:11px; line-height:15px; margin-top:1px; }
 .wg-prog-track{ margin-top:20px; }
+
+/* 备孕回顾：待补充占位卡（黄金受孕期 / 排卵试纸） */
+.review-overview-card.is-trying-placeholder{
+  cursor:default;
+}
+.review-trying-placeholder-body{
+  min-height:64px;
+  margin-top:8px;
+}
+
+/* ===== 排卵试纸（备孕回顾） ===== */
+.review-overview-icon.is-ovstrip{color:#ff4d88}
+.review-card-icon.is-ovstrip{
+  background:rgba(255,77,136,0.12);
+  color:#ff4d88;
+}
+.review-overview-card.is-ovstrip-l1 .review-overview-metric strong{
+  font-weight:500;
+  color:#ff4d88;
+  white-space:nowrap;
+}
+.review-overview-card.is-ovstrip-l1 .review-overview-metric strong small{
+  margin-left:4px;
+  font-size:13px;
+  font-weight:400;
+  color:rgba(0,0,0,0.6);
+}
+.review-overview-card.is-ovstrip-l1 .review-overview-trend-label{
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.ov-strip-axis-title{
+  margin:16px 0 8px;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+  font-family:"PingFang SC",-apple-system,sans-serif;
+}
+.ov-strip-chart{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  font-family:"PingFang SC",-apple-system,sans-serif;
+}
+.ov-strip-chart-plot{
+  display:flex;
+  align-items:stretch;
+}
+.ov-strip-yaxis{
+  position:relative;
+  flex:0 0 28px;
+  width:28px;
+  height:var(--ov-plot-h, 132px);
+}
+.ov-strip-yaxis span{
+  position:absolute;
+  right:6px;
+  transform:translateY(50%);
+  font-size:11px;
+  line-height:1;
+  color:rgba(0,0,0,0.38);
+  font-variant-numeric:tabular-nums;
+}
+.ov-strip-plot{
+  position:relative;
+  flex:1 1 auto;
+  min-width:0;
+  height:var(--ov-plot-h, 132px);
+}
+.ov-strip-grid{
+  position:absolute;
+  left:0;
+  right:0;
+  height:0;
+  border-top:1px dashed rgba(0,0,0,0.08);
+}
+.ov-strip-grid.is-base{
+  border-top:0.5px solid rgba(0,0,0,0.12);
+}
+.ov-strip-cols{
+  position:absolute;
+  inset:0;
+  display:grid;
+  align-items:end;
+}
+.ov-strip-col{
+  height:100%;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+}
+.ov-strip-bar{
+  width:min(28px, 70%);
+  padding-top:3px;
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  border-radius:8px;
+  box-sizing:border-box;
+}
+.ov-strip-bar span{
+  font-size:11px;
+  line-height:14px;
+  font-weight:500;
+  color:#fff;
+  white-space:nowrap;
+}
+.ov-strip-xrow{
+  display:flex;
+  align-items:center;
+}
+.ov-strip-xrow > b{
+  flex:0 0 28px;
+  width:28px;
+  padding-right:6px;
+  box-sizing:border-box;
+  text-align:right;
+  font-size:11px;
+  font-weight:400;
+  color:rgba(0,0,0,0.38);
+  white-space:nowrap;
+}
+.ov-strip-xcells{
+  flex:1 1 auto;
+  min-width:0;
+  display:grid;
+}
+.ov-strip-xcells span{
+  text-align:center;
+  font-size:11px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+  font-variant-numeric:tabular-nums;
+}
+.ov-strip-xcells span.is-today{
+  color:rgba(0,0,0,0.8);
+  font-weight:500;
+}
+.ov-strip-note{
+  margin:12px 0 0;
+  text-align:center;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.45);
+}
+
+/* 排卵试纸记录：时间 + 试纸示意 + 结果 */
+.ov-strip-records{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  margin-top:8px;
+}
+.ov-strip-record{
+  display:grid;
+  grid-template-columns:44px minmax(0, 1fr);
+  align-items:center;
+  gap:8px;
+}
+.ov-strip-record-meta{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  min-width:0;
+}
+.ov-strip-record-meta b{
+  font-size:11px;
+  line-height:1.2;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+  font-variant-numeric:tabular-nums;
+}
+.ov-strip-record-meta span{
+  font-size:11px;
+  line-height:1.2;
+  color:rgba(0,0,0,0.45);
+  white-space:nowrap;
+}
+.ov-strip-record-strip{
+  display:grid;
+  grid-template-columns:56px minmax(0, 1fr) 68px;
+  height:40px;
+  min-width:0;
+}
+.ov-strip-record-time{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:8px;
+  background:#C2C6CC;
+  color:#fff;
+  font-size:15px;
+  font-weight:500;
+  font-variant-numeric:tabular-nums;
+}
+.ov-strip-record-body{
+  position:relative;
+  overflow:hidden;
+  border-radius:4px;
+  margin:0 4px;
+  background:#EFEBE6;
+}
+.ov-strip-record-block{
+  position:absolute;
+  left:14%;
+  top:0;
+  bottom:0;
+  width:20px;
+  background:#A7B9CF;
+}
+.ov-strip-record-body em{
+  position:absolute;
+  left:46%;
+  top:50%;
+  transform:translateY(-50%);
+  font-style:normal;
+  font-size:12px;
+  line-height:1;
+  letter-spacing:0.04em;
+  font-weight:400;
+  color:#8EA0B8;
+}
+.ov-strip-record-line{
+  position:absolute;
+  top:50%;
+  width:4px;
+  height:22px;
+  margin-top:-11px;
+  border-radius:2px;
+  background:#C4607F;
+}
+.ov-strip-record-line.is-test{
+  right:30%;
+  opacity:var(--ov-test-alpha, 0.5);
+}
+.ov-strip-record-line.is-control{
+  right:14%;
+  opacity:0.8;
+}
+.ov-strip-record-result{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:1px;
+  border-radius:8px;
+  color:#fff;
+}
+.ov-strip-record-result b{
+  font-size:14px;
+  line-height:1.2;
+  font-weight:500;
+}
+.ov-strip-record-result small{
+  font-size:12px;
+  line-height:1.2;
+  font-weight:400;
+  font-variant-numeric:tabular-nums;
+}
+
+/* ===== 黄金受孕期（备孕回顾，VIP） ===== */
+.review-overview-icon.is-golden{
+  width:22px;
+  height:22px;
+  flex:0 0 22px;
+  border-radius:6px;
+  background:rgba(155,109,255,0.14);
+  color:#9b6dff;
+}
+.review-overview-icon.is-golden svg{
+  width:14px;
+  height:14px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linejoin:round;
+}
+.review-card-icon.is-golden{
+  background:rgba(155,109,255,0.12);
+  color:#9b6dff;
+}
+.review-card-icon.is-golden svg{
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linejoin:round;
+}
+.review-card-icon.is-golden svg.review-golden-heart{
+  fill:currentColor;
+  stroke:none;
+}
+.review-golden-l1{
+  min-height:0;
+  padding:13px 14px 14px;
+}
+.review-golden-l1 .review-health-score-vip{
+  margin-left:2px;
+  font-weight:500;
+}
+.review-golden-l1-body{
+  position:relative;
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  margin-top:10px;
+}
+.review-golden-heart{
+  width:12px;
+  height:12px;
+  fill:#ff7aa6;
+  stroke:none;
+}
+.review-golden-mini{
+  position:relative;
+  flex:0 0 144px;
+  width:144px;
+  height:108px;
+}
+.review-golden-mini-window{
+  position:absolute;
+  left:36px;
+  right:0;
+  top:0;
+  bottom:0;
+  border-radius:4px;
+  background:rgba(255,179,71,0.12);
+}
+.review-golden-mini-line{
+  position:absolute;
+  left:0;
+  top:4px;
+  width:144px;
+  height:32px;
+  overflow:visible;
+}
+.review-golden-mini-cols{
+  position:absolute;
+  inset:0;
+  display:grid;
+  grid-template-columns:repeat(4, 36px);
+}
+.review-golden-mini-col{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-end;
+  gap:2px;
+}
+.review-golden-follicle{
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  background:radial-gradient(circle at 40% 35%, #fff, rgba(255,122,166,0.25));
+}
+.review-golden-mini-tag{
+  padding:0 4px;
+  border-radius:4px;
+  background:#fff;
+  font-style:normal;
+  font-size:11px;
+  line-height:14px;
+  color:#ff4d88;
+  box-shadow:0 0 0.5px rgba(0,0,0,0.2);
+}
+.review-golden-mini-bar{
+  width:20px;
+  border-radius:4px 4px 0 0;
+  background:#ff7aa6;
+}
+.review-golden-mini-bar.is-deep{background:#d63f78}
+.review-golden-mini-bar.is-weak{background:#ff9cbc}
+.review-golden-mini-heart{
+  height:12px;
+  display:flex;
+  align-items:center;
+}
+.review-golden-l1-summary{
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  padding-top:8px;
+}
+.review-golden-l1-day{
+  margin:0 0 8px;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.8);
+  white-space:nowrap;
+}
+.review-golden-l1-day b{font-weight:500}
+
+/* 详情 */
+.review-golden-title{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.review-golden-title .review-health-score-vip{
+  font-weight:500;
+}
+.review-golden-chips{
+  position:sticky;
+  top:0;
+  z-index:3;
+  display:flex;
+  gap:8px;
+  padding:4px 16px 12px;
+  overflow-x:auto;
+  background:var(--my-bg);
+  scrollbar-width:none;
+}
+.review-golden-chips::-webkit-scrollbar{display:none}
+.review-golden-chips button{
+  flex:0 0 auto;
+  height:28px;
+  padding:0 12px;
+  border:0;
+  border-radius:80px;
+  background:#e9e9ee;
+  color:rgba(0,0,0,0.6);
+  font-family:inherit;
+  font-size:14px;
+  font-weight:400;
+  line-height:28px;
+  cursor:pointer;
+  -webkit-appearance:none;
+  appearance:none;
+}
+.review-golden-chips button.is-active{
+  background:rgba(255,77,136,0.12);
+  color:#ff4d88;
+  font-weight:500;
+}
+.review-golden-box{
+  margin-top:12px;
+  padding:12px;
+  border-radius:8px;
+  background:#f7f7f9;
+  font-size:14px;
+  line-height:1.47;
+  color:rgba(0,0,0,0.8);
+}
+.review-golden-box p{margin:0}
+.review-golden-box p + p{margin-top:4px}
+.review-golden-box b{font-weight:500}
+.review-golden-box em{
+  font-style:normal;
+  color:#ff4d88;
+}
+.review-golden-box h4{
+  margin:0 0 4px;
+  font-size:15px;
+  font-weight:500;
+  line-height:1.47;
+  color:rgba(0,0,0,0.8);
+}
+.review-golden-box.is-analysis{margin-top:12px}
+.review-golden-legend{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:4px 12px;
+  margin-top:12px;
+  font-size:11px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+}
+.review-golden-legend span{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+.review-golden-legend i{
+  display:inline-block;
+  width:10px;
+  height:10px;
+  box-sizing:border-box;
+}
+.review-golden-legend i.is-bbt{
+  width:14px;
+  height:1.5px;
+  background:#ff7aa6;
+  position:relative;
+}
+.review-golden-legend i.is-strip{background:#ff4d88;border-radius:2px}
+.review-golden-legend i.is-follicle{border-radius:50%;background:rgba(255,122,166,0.3)}
+.review-golden-legend i.is-discharge{border:1px solid rgba(0,0,0,0.2);border-radius:2px}
+.review-golden-legend i.is-ovday{background:#9b6dff;clip-path:polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%)}
+.review-golden-legend .review-golden-heart{width:10px;height:10px}
+.ov-strip-xrow.is-love{
+  margin-top:4px;
+  padding-top:4px;
+  border-top:0.5px solid rgba(0,0,0,0.12);
+}
+.ov-strip-xrow.is-love > b{
+  font-size:11px;
+  font-weight:500;
+  color:rgba(0,0,0,0.6);
+}
+.ov-strip-xrow.is-love .ov-strip-xcells span{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  height:14px;
+}
+.review-golden-discharge{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  margin-top:12px;
+}
+.review-golden-discharge > div{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:14px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.8);
+}
+.review-golden-discharge em{
+  padding:2px 8px;
+  border-radius:4px;
+  background:rgba(255,77,136,0.08);
+  font-style:normal;
+  font-size:12px;
+  font-weight:500;
+  color:#ff4d88;
+}
+.review-golden-discharge em.is-egg{background:#ff4d88;color:#fff}
+.review-golden-discharge em.is-paste{background:rgba(0,0,0,0.05);color:rgba(0,0,0,0.6)}
+.review-golden-bbt{margin-top:12px}
+.review-golden-bbt svg{display:block;width:100%;height:auto}
+.review-golden-bbt-x{
+  display:flex;
+  align-items:center;
+  margin-top:4px;
+}
+.review-golden-bbt-x > b{flex:0 0 30px}
+.review-golden-bbt-x > div{
+  flex:1;
+  display:grid;
+  padding-right:12px;
+}
+.review-golden-bbt-x span{
+  text-align:center;
+  font-size:11px;
+  color:rgba(0,0,0,0.6);
+}
+.review-golden-bbt-x span.is-today{color:rgba(0,0,0,0.8);font-weight:500}
+
+.review-golden-l1-summary .review-period-health-l1-metric{
+  margin-bottom:8px;
+  font-size:12px;
+}
+.review-golden-l1-summary .review-period-health-l1-metric em{
+  padding:0 4px;
+  font-size:11px;
+  line-height:1.5;
+}
+.review-golden-l1-summary .review-period-health-l1-cta{
+  margin-top:0;
+  width:80px;
+  height:28px;
+  font-size:12px;
+  line-height:28px;
+}
+
+/* 备孕回顾：黄金受孕期 / 经期健康度 右侧信息统一紧凑、靠右 */
+.is-trying-overview .review-golden-l1-body,
+.is-trying-overview .review-period-health-l1-body{
+  justify-content:space-between;
+}
+.is-trying-overview .review-golden-l1-summary,
+.is-trying-overview .review-period-health-l1-summary{
+  flex:0 0 148px;
+  width:148px;
+}
+.is-trying-overview .review-period-health-l1-summary{
+  padding-top:0;
+}
+.is-trying-overview .review-period-health-l1-summary h3{
+  margin-bottom:8px;
+}
+.is-trying-overview .review-period-health-l1-metric{
+  margin-bottom:8px;
+  font-size:12px;
+}
+.is-trying-overview .review-period-health-l1-metric em{
+  padding:0 4px;
+  font-size:11px;
+}
+.is-trying-overview .review-period-health-l1-cta{
+  margin-top:0;
+  width:80px;
+  height:28px;
+  font-size:12px;
+  line-height:28px;
+}
+.is-trying-overview .review-overview-status + .review-overview-chevron{
+  margin-left:-6px;
+}
+.is-trying-overview .review-golden-l1,
+.is-trying-overview .review-period-health-l1{
+  min-height:176px;
+}
+
+/* 黄金受孕期详情：文字下划线周期页签（沿用原头部） */
+.review-golden-tabs{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:16px;
+  padding:4px 16px 0;
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+.review-golden-tabs::-webkit-scrollbar{display:none}
+.review-golden-tabs button{
+  position:relative;
+  flex:0 0 auto;
+  height:36px;
+  padding:0 0 8px;
+  border:0;
+  background:transparent;
+  color:rgba(0,0,0,0.6);
+  font-family:inherit;
+  font-size:14px;
+  font-weight:400;
+  line-height:28px;
+  white-space:nowrap;
+  cursor:pointer;
+  -webkit-appearance:none;
+  appearance:none;
+}
+.review-golden-tabs button.is-active{
+  color:#ff4d88;
+  font-weight:500;
+}
+.review-golden-tabs button.is-active::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  bottom:0;
+  width:24px;
+  height:3px;
+  margin-left:-12px;
+  border-radius:4px;
+  background:#ff4d88;
+}
+.review-golden-tabs + .review-golden-chips{
+  padding-top:12px;
+}
+
+/* ===== 黄金受孕期详情：网格图表 ===== */
+.gp-chart{
+  margin-top:12px;
+  font-family:"PingFang SC",-apple-system,sans-serif;
+}
+.gp-plot{
+  display:flex;
+  align-items:stretch;
+}
+.gp-yaxis{
+  position:relative;
+  flex:0 0 46px;
+  width:46px;
+}
+.gp-yaxis span{
+  position:absolute;
+  left:8px;
+  transform:translateY(-50%);
+  font-size:12px;
+  line-height:1;
+  color:rgba(0,0,0,0.45);
+  white-space:nowrap;
+}
+.gp-yaxis span.is-unit,
+.gp-yaxis span.is-foot{
+  color:rgba(0,0,0,0.8);
+  font-weight:500;
+}
+.gp-area{
+  position:relative;
+  flex:1 1 auto;
+  min-width:0;
+  display:grid;
+  background:#f7f3ff;
+  border:0.5px solid rgba(155,109,255,0.18);
+  border-radius:4px;
+  overflow:hidden;
+}
+.gp-hline{
+  position:absolute;
+  left:0;
+  right:0;
+  height:0;
+  border-top:1px dashed rgba(155,109,255,0.18);
+}
+.gp-col{
+  position:relative;
+  min-width:0;
+  border-left:1px dashed rgba(155,109,255,0.18);
+}
+.gp-col:first-child{border-left:0}
+.gp-item{
+  position:absolute;
+  left:50%;
+  transform:translate(-50%, -50%);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.gp-item .review-golden-heart{
+  width:20px;
+  height:20px;
+}
+.review-golden-heart.is-dashed{
+  fill:none;
+  stroke:#ff7aa6;
+  stroke-width:1.6;
+  stroke-dasharray:2.4 2.4;
+}
+.gp-strip-chip{
+  display:block;
+  padding:0 6px;
+  border-radius:4px;
+  font-size:11px;
+  font-weight:500;
+  line-height:16px;
+  color:#fff;
+  white-space:nowrap;
+}
+.gp-suggest-rect{
+  display:block;
+  width:30px;
+  height:18px;
+  box-sizing:border-box;
+  border:1px dashed #ff7aa6;
+  border-radius:4px;
+}
+.gp-dot{
+  display:block;
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:#9b6dff;
+}
+.gp-ring{
+  display:block;
+  width:9px;
+  height:9px;
+  box-sizing:border-box;
+  border:1.5px solid #ff4d88;
+  border-radius:50%;
+  background:#fff;
+}
+.gp-time{
+  font-size:11px;
+  line-height:1;
+  color:rgba(0,0,0,0.6);
+  white-space:nowrap;
+}
+.gp-bubble{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:40px;
+  height:40px;
+  border-radius:50%;
+  background:radial-gradient(circle at 40% 35%, #fff, rgba(255,122,166,0.32));
+  font-size:12px;
+  font-weight:500;
+  color:#ff4d88;
+  white-space:nowrap;
+}
+.gp-hot-line{
+  position:absolute;
+  left:0;
+  right:0;
+  height:0;
+  border-top:1px dashed #ff7aa6;
+}
+.gp-hot-line em{
+  position:absolute;
+  right:6px;
+  top:-16px;
+  font-style:normal;
+  font-size:11px;
+  line-height:1;
+  color:#ff4d88;
+}
+.gp-xrow{
+  display:flex;
+  align-items:center;
+  margin-top:8px;
+}
+.gp-xrow > b{flex:0 0 46px}
+.gp-xrow > div{
+  flex:1;
+  min-width:0;
+  display:grid;
+}
+.gp-xrow span{
+  text-align:center;
+  font-size:11px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.45);
+  font-variant-numeric:tabular-nums;
+}
+.gp-xrow span.is-today{
+  color:rgba(0,0,0,0.8);
+  font-weight:500;
+}
+.gp-legend{margin-top:12px}
+.gp-legend i.is-fertile{
+  border-radius:50%;
+  background:#b684ff;
+}
+.gp-legend i.is-suggest-rect{
+  width:14px;
+  height:9px;
+  border:1px dashed #ff7aa6;
+  border-radius:2px;
+}
+.gp-legend i.is-suggest-circle{
+  border:1px dashed #ff7aa6;
+  border-radius:50%;
+}
+.gp-legend .review-golden-heart{width:12px;height:12px}
+.review-golden-box h4.is-gap{margin-top:12px}
+
+/* 基础体温：参照曲线 */
+.review-golden-collapse{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:rgba(0,0,0,0.45);
+  font-family:inherit;
+  font-size:12px;
+  line-height:1.29;
+  cursor:pointer;
+  -webkit-appearance:none;
+  appearance:none;
+}
+.review-golden-collapse svg{
+  width:12px;
+  height:12px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.4;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.review-golden-ref{
+  position:relative;
+  height:84px;
+  margin-top:12px;
+  border:0.5px solid rgba(155,109,255,0.2);
+  border-radius:8px;
+  background:#fff;
+  overflow:hidden;
+}
+.review-golden-ref > svg{
+  position:absolute;
+  left:0;
+  right:0;
+  top:8px;
+  width:100%;
+  height:70px;
+}
+.review-golden-ref-tip{
+  position:absolute;
+  left:8px;
+  top:6px;
+  font-size:11px;
+  color:rgba(0,0,0,0.25);
+}
+.review-golden-ref-dot{
+  position:absolute;
+  width:8px;
+  height:8px;
+  margin:4px 0 0 -4px;
+  border-radius:50%;
+  background:#b684ff;
+}
+.review-golden-ref b{
+  position:absolute;
+  font-size:11px;
+  font-weight:500;
+  line-height:1.2;
+  color:rgba(0,0,0,0.6);
+  white-space:nowrap;
+}
+.review-golden-ref b em{
+  font-style:normal;
+  color:#9b6dff;
+}
+.review-golden-ref-high{left:50%;top:6px}
+.review-golden-ref-low{bottom:6px}
+.review-golden-ref-bubble{
+  position:absolute;
+  right:8px;
+  bottom:8px;
+  padding:2px 8px;
+  border-radius:8px;
+  background:#ffe9f1;
+  font-size:11px;
+  line-height:1.5;
+  color:#ff4d88;
+}
+
+/* 黄金受孕期：模块页签改为粉色下划线样式 */
+.review-golden-chips{
+  gap:20px;
+  padding:0 16px;
+  border-bottom:0.5px solid rgba(0,0,0,0.08);
+}
+.review-golden-chips button,
+.review-golden-chips button.is-active{
+  position:relative;
+  height:40px;
+  padding:0 0 10px;
+  border-radius:0;
+  background:transparent;
+  line-height:30px;
+}
+.review-golden-chips button.is-active{
+  color:#ff4d88;
+  font-weight:500;
+}
+.review-golden-chips button.is-active::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  bottom:0;
+  width:24px;
+  height:3px;
+  margin-left:-12px;
+  border-radius:4px;
+  background:#ff4d88;
+}
+.review-love-detail-top + .review-golden-chips{
+  margin-bottom:12px;
+}
+
+/* 排卵试纸：周期阶段底色与标签（沿用症状图配色） */
+.ov-strip-phase-bg{
+  position:absolute;
+  top:0;
+  bottom:0;
+}
+.ov-strip-xrow.is-phase{
+  margin-top:2px;
+}
+.ov-strip-xrow.is-phase .ov-strip-xcells span{
+  font-size:11px;
+  font-weight:500;
+}
+.ov-strip-note{
+  margin-bottom:12px;
+}
+
+/* 排卵试纸：三项数据等宽（对齐症状趋势的统计卡） */
+.ov-strip-stats.review-weight-stat-row{
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+}
+.review-detail-section-card .ov-strip-stats .review-mood-stat-card{
+  padding:10px;
+}
+.ov-strip-stats .review-mood-trend-record-card-title{
+  white-space:nowrap;
+  font-size:12px;
+  line-height:1.29;
+}
+.ov-strip-stats .review-mood-stat-card > p{
+  margin-top:4px;
+}
+
+/* 排卵试纸：所有记录（表单） */
+.ov-all-cols{
+  display:grid;
+  grid-template-columns:96px minmax(0, 1fr) minmax(0, 1fr);
+  gap:4px;
+  padding:4px 28px 10px;
+  font-size:12px;
+  font-weight:400;
+  color:rgba(0,0,0,0.38);
+  line-height:1.29;
+}
+.ov-all-cols > span:nth-child(n+2){text-align:center}
+.ov-all-card{
+  margin:0 12px 20px;
+  padding:0 16px;
+}
+.ov-all-list{
+  list-style:none;
+  margin:0;
+  padding:0;
+}
+.ov-all-row{
+  display:grid;
+  grid-template-columns:96px minmax(0, 1fr) minmax(0, 1fr);
+  gap:4px;
+  align-items:center;
+  min-height:61px;
+  padding:12px 0;
+  border-top:0.5px solid rgba(0,0,0,0.06);
+  box-sizing:border-box;
+}
+.ov-all-row:first-child{border-top:0}
+.ov-all-date{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  min-width:0;
+}
+.ov-all-date > span,
+.ov-all-date > em{
+  font-size:14px;
+  font-weight:400;
+  font-style:normal;
+  line-height:1.29;
+  color:rgba(0,0,0,0.38);
+  font-variant-numeric:tabular-nums;
+}
+.ov-all-lh{
+  text-align:center;
+  font-size:15px;
+  font-weight:500;
+  line-height:1.29;
+  color:rgba(0,0,0,0.8);
+  font-variant-numeric:tabular-nums;
+}
+.ov-all-result{
+  display:flex;
+  justify-content:center;
+}
+.ov-all-result b{
+  display:inline-block;
+  min-width:44px;
+  padding:0 8px;
+  border-radius:4px;
+  text-align:center;
+  font-size:12px;
+  font-weight:500;
+  line-height:20px;
+  color:#fff;
+}
+.ov-strip-chart.is-no-title{margin-top:12px}
+
+/* 排卵试纸：选中某天 */
+.ov-strip-chart.is-no-title{margin-top:52px}
+.ov-strip-col.is-selectable{
+  cursor:pointer;
+  border-radius:8px;
+  -webkit-tap-highlight-color:transparent;
+  outline:none;
+}
+.ov-strip-col.is-selected{
+  background:rgba(0,0,0,0.06);
+}
+.ov-strip-xcells span.is-selected{
+  color:rgba(0,0,0,0.8);
+  font-weight:500;
+}
+
+.ov-strip-col{position:relative}
+.ov-strip-tip{
+  position:absolute;
+  left:50%;
+  z-index:4;
+  transform:translateX(-50%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  min-width:64px;
+  padding:4px 12px;
+  border-radius:8px;
+  background:#f2f2f5;
+  pointer-events:none;
+  white-space:nowrap;
+}
+.ov-strip-tip::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:100%;
+  width:1px;
+  height:var(--tip-line, 12px);
+  background:rgba(0,0,0,0.4);
+}
+.ov-strip-tip.is-start{
+  left:0;
+  transform:none;
+  align-items:flex-start;
+}
+.ov-strip-tip.is-start::after{left:20px}
+.ov-strip-tip.is-end{
+  left:auto;
+  right:0;
+  transform:none;
+  align-items:flex-end;
+}
+.ov-strip-tip.is-end::after{left:auto;right:20px}
+.ov-strip-tip b{
+  display:flex;
+  align-items:baseline;
+  gap:4px;
+  font-size:17px;
+  font-weight:500;
+  line-height:1.2;
+  color:rgba(0,0,0,0.8);
+}
+.ov-strip-tip b i{
+  font-style:normal;
+  font-size:12px;
+  font-weight:400;
+  color:rgba(0,0,0,0.6);
+}
+.ov-strip-tip b.is-empty{
+  font-size:14px;
+  font-weight:400;
+  color:rgba(0,0,0,0.45);
+}
+.ov-strip-tip span{
+  font-size:12px;
+  line-height:1.2;
+  color:rgba(0,0,0,0.6);
+  font-variant-numeric:tabular-nums;
+}
+
+/* ===== 怀孕回顾 L1 ===== */
+.review-overview-icon.preg-icon{
+  width:16px;
+  height:16px;
+  border-radius:50%;
+  color:#fff;
+}
+.review-overview-icon.preg-icon svg{
+  width:10px;
+  height:10px;
+  stroke-width:2.4;
+}
+.review-overview-icon.is-preg-hcg{background:#A98AEE}
+.review-overview-icon.is-preg-prog{background:#FF8FB5}
+.review-overview-icon.is-preg-weight{background:#00CC99}
+.review-overview-icon.is-preg-glucose{background:#14CFCF}
+.review-overview-icon.is-preg-fetal{background:#FF8BB0}
+.review-overview-metric strong small{
+  font-weight:400;
+}
+.review-overview-list.is-pregnant-overview .review-overview-metric strong{
+  font-size:28px;
+  line-height:34px;
+  font-weight:500;
+}
+.review-overview-list.is-pregnant-overview .review-overview-metric strong small{
+  margin-left:4px;
+  font-size:12px;
+  color:rgba(0,0,0,0.8);
+}
+.review-more-foot{
+  margin:4px 0 0;
+  padding:8px 4px 4px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.review-more-foot i{
+  flex:1;
+  height:0;
+  border-top:0.5px solid rgba(0,0,0,0.12);
+}
+.review-more-foot span{
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.45);
+  white-space:nowrap;
+}
+.review-overview-note{
+  display:block;
+  margin-top:2px;
+  font-style:normal;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+  white-space:nowrap;
+}
+
+/* ===== 怀孕回顾二级页：HCG / 孕酮 ===== */
+.review-card-icon.is-preg-hcg{
+  background:rgba(154,111,212,0.14);
+  color:#9A6FD4;
+}
+.review-card-icon.is-preg-prog{
+  background:rgba(232,112,154,0.14);
+  color:#E8709A;
+}
+.review-card-icon.is-preg-hcg svg,
+.review-card-icon.is-preg-prog svg{
+  width:18px;
+  height:18px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.pd-nav-tabs{
+  height:44px;
+  display:flex;
+  align-items:center;
+  gap:24px;
+}
+.pd-nav-tabs button{
+  position:relative;
+  height:44px;
+  padding:0;
+  border:0;
+  background:none;
+  font-family:inherit;
+  font-size:17px;
+  font-weight:500;
+  color:rgba(0,0,0,0.6);
+  cursor:pointer;
+}
+.pd-nav-tabs button.is-active{
+  color:var(--pd-tab, #9A6FD4);
+}
+.pd-nav-tabs button.is-active::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  bottom:4px;
+  width:24px;
+  height:2px;
+  margin-left:-12px;
+  border-radius:2px;
+  background:var(--pd-tab, #9A6FD4);
+}
+.pd-range{
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+  white-space:nowrap;
+}
+.pd-chart{margin-top:52px}
+.pd-chart .ov-strip-yaxis.pd-yaxis{
+  flex:0 0 40px;
+  width:40px;
+}
+.pd-chart .ov-strip-yaxis.pd-yaxis.is-right{
+  flex:0 0 30px;
+  width:30px;
+}
+.pd-chart .ov-strip-yaxis.pd-yaxis.is-right span{
+  right:auto;
+  left:6px;
+}
+.pd-chart .ov-strip-xrow > b{
+  flex:0 0 40px;
+  width:40px;
+}
+.pd-chart .ov-strip-xrow > b.is-right{
+  flex:0 0 30px;
+  width:30px;
+}
+.pd-chart .ov-strip-xcells span{
+  font-size:12px;
+}
+.pd-chart .ov-strip-xrow.is-wk .ov-strip-xcells span{
+  font-size:11px;
+  color:rgba(0,0,0,0.45);
+}
+.pd-bar{
+  width:min(32px, 70%);
+  padding:0;
+}
+.pd-val{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  font-style:normal;
+  font-size:12px;
+  line-height:1;
+  font-weight:500;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+  pointer-events:none;
+}
+.pd-val.is-dot{
+  z-index:2;
+}
+.pd-line{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  overflow:visible;
+  pointer-events:none;
+}
+.pd-dot{
+  position:absolute;
+  z-index:2;
+  width:10px;
+  height:10px;
+  margin-left:-5px;
+  border-radius:50%;
+  box-shadow:0 0 0 2px #fff;
+  pointer-events:none;
+}
+.pd-legend{
+  margin-top:12px;
+  display:flex;
+  justify-content:center;
+  gap:12px;
+  font-size:11px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+}
+.pd-legend span{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+.pd-legend i{display:inline-block}
+.pd-legend i.is-sq{width:10px;height:10px;border-radius:4px}
+.pd-legend i.is-ln{width:16px;height:2px;border-radius:2px}
+.review-detail-section-card .pd-stats .review-mood-stat-card > p b{
+  color:var(--pd-color);
+}
+.review-detail-content.pd-detail-content{
+  padding-top:8px;
+}
+
+/* HCG / 孕酮：所有记录（多指标表单） */
+.pd-all-card{
+  padding:0;
+  overflow:hidden;
+}
+.pd-all-head,
+.pd-all-row{
+  display:grid;
+  grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr) 24px;
+  align-items:center;
+  column-gap:4px;
+  padding:0 12px;
+}
+.pd-all-head{
+  height:44px;
+  background:linear-gradient(180deg, rgba(154,111,212,0.1), rgba(154,111,212,0));
+}
+.pd-all-head span{
+  text-align:center;
+  font-size:14px;
+  line-height:1.29;
+  font-weight:500;
+  color:#9A6FD4;
+}
+.pd-all-list{
+  margin:0;
+  padding:0 12px;
+  list-style:none;
+}
+.pd-all-row{
+  min-height:61px;
+  padding:0;
+  border-bottom:0.5px solid rgba(0,0,0,0.08);
+}
+.pd-all-row:last-child{
+  border-bottom:0;
+}
+.pd-all-date{
+  text-align:center;
+  font-size:14px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.8);
+  font-variant-numeric:tabular-nums;
+}
+.pd-all-cell{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  text-align:center;
+}
+.pd-all-cell b{
+  font-size:14px;
+  line-height:1.29;
+  font-weight:400;
+  color:rgba(0,0,0,0.8);
+  font-variant-numeric:tabular-nums;
+}
+.pd-all-cell em{
+  font-style:normal;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.45);
+}
+.pd-all-cell.is-empty{
+  align-items:center;
+  font-size:14px;
+  color:rgba(0,0,0,0.3);
+}
+.pd-all-edit{
+  display:grid;
+  place-items:center;
+  color:rgba(0,0,0,0.3);
+}
+.pd-all-edit svg{
+  width:14px;
+  height:14px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.6;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+/* ===== 怀孕回顾二级页：孕期体重 ===== */
+.pw-value{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:4px;
+  width:max-content;
+  min-width:128px;
+  margin:12px 0 0 auto;
+  padding:8px 12px;
+  border-radius:8px;
+  background:#f2f2f5;
+}
+.pw-value p{
+  margin:0;
+  display:flex;
+  align-items:baseline;
+  gap:4px;
+  color:rgba(0,0,0,0.8);
+}
+.pw-value p b{
+  font-size:28px;
+  line-height:1.19;
+  font-weight:500;
+}
+.pw-value p em{
+  font-style:normal;
+  font-size:14px;
+  color:rgba(0,0,0,0.6);
+}
+.pw-value span{
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+}
+.pw-chart{
+  margin-top:12px;
+}
+.pw-chart svg{display:block}
+.pw-chart text{font-weight:400}
+.pw-y,
+.pw-x{
+  font-size:12px;
+  fill:rgba(0,0,0,0.6);
+}
+.pw-zone{
+  font-size:14px;
+  font-weight:500 !important;
+  fill:rgba(0,0,0,0.6);
+}
+.pw-zone.is-green{fill:#00CC99}
+.pw-point{cursor:pointer}
+.pw-legend{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:4px 12px;
+  margin-top:12px;
+  font-size:12px;
+  color:rgba(0,0,0,0.6);
+}
+.pw-legend span{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+.pw-legend i.is-dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#00CC99;
+}
+.pw-legend i.is-dot.is-pre{background:rgba(0,0,0,0.3)}
+.pw-legend i.is-band{
+  width:14px;
+  height:8px;
+  border-radius:4px;
+  background:rgba(0,204,153,0.2);
+}
+.pw-stats{
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+  gap:12px;
+  margin-top:12px;
+  padding:12px;
+  border-radius:8px;
+  background:#f2f2f5;
+}
+.pw-stats span{
+  display:block;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+}
+.pw-stats p{
+  margin:4px 0 0;
+  display:flex;
+  align-items:baseline;
+  color:rgba(0,0,0,0.8);
+}
+.pw-stats p b{
+  font-size:17px;
+  line-height:1.29;
+  font-weight:500;
+}
+.pw-stats p em{
+  font-style:normal;
+  font-size:14px;
+  font-weight:500;
+}
+.review-segment.pw-tabs button.is-active{
+  color:rgba(0,0,0,0.8);
+}
+
+/* 孕期体重增长表 */
+.pw-table{
+  margin-top:12px;
+}
+.pw-tr{
+  display:grid;
+  grid-template-columns:76px 1fr 1fr 1.3fr;
+  align-items:center;
+  min-height:52px;
+  padding:0 4px;
+  border-top:0.5px solid rgba(0,0,0,0.08);
+  font-size:14px;
+  color:rgba(0,0,0,0.6);
+}
+.pw-tr.is-head{
+  min-height:32px;
+  border-top:0;
+  font-size:12px;
+  color:rgba(0,0,0,0.6);
+}
+.pw-tr.is-current{
+  background:rgba(0,204,153,0.06);
+  border-radius:8px;
+}
+.pw-tr.is-future{
+  min-height:44px;
+}
+.pw-td.is-week{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.pw-td.is-week b{
+  font-size:14px;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.pw-td.is-week span{
+  font-size:11px;
+  color:rgba(0,0,0,0.6);
+}
+.pw-td.is-kg b{
+  font-size:14px;
+  font-weight:500;
+  color:#00CC99;
+}
+.pw-td.is-kg b.is-low,
+.pw-td.is-kg b.is-high{
+  color:#4f7cae;
+}
+.pw-fold{
+  display:block;
+  width:100%;
+  height:36px;
+  border:0;
+  border-top:0.5px solid rgba(0,0,0,0.08);
+  background:transparent;
+  font:inherit;
+  font-size:14px;
+  color:#4f7cae;
+  cursor:pointer;
+}
+
+.pw-chart{position:relative}
+.pw-tip{
+  position:absolute;
+  top:0;
+  transform:translateX(-50%);
+  padding:4px 12px;
+  border-radius:8px;
+  background:#f2f2f5;
+  text-align:center;
+  white-space:nowrap;
+  pointer-events:none;
+}
+.pw-tip b{
+  display:block;
+  font-size:17px;
+  line-height:1.29;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.pw-tip b i{
+  margin-left:4px;
+  font-style:normal;
+  font-size:12px;
+  font-weight:400;
+  color:rgba(0,0,0,0.6);
+}
+.pw-tip span{
+  display:block;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+}
+.pw-td.is-kg b svg{
+  width:12px;
+  height:12px;
+  margin-left:2px;
+  vertical-align:-1px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+/* ===== 怀孕回顾二级页：孕期血糖 ===== */
+.review-card-icon.is-preg-glucose{
+  background:rgba(20,207,207,0.14);
+  color:#14CFCF;
+}
+.review-card-icon.is-preg-glucose svg{
+  width:18px;
+  height:18px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.pg-select-row{
+  display:flex;
+  justify-content:flex-end;
+  margin-top:12px;
+}
+.pg-select{
+  width:auto;
+  height:28px;
+  padding:0 8px 0 12px;
+  border:1px solid rgba(0,0,0,0.15);
+  border-radius:8px;
+  background:#fff;
+  font:inherit;
+  font-size:12px;
+  color:rgba(0,0,0,0.8);
+}
+.pg-val{
+  font-size:12px;
+  font-weight:500;
+  fill:#14CFCF;
+}
+.pg-table{
+  margin-top:4px;
+}
+.pg-tr{
+  display:grid;
+  grid-template-columns:48px 1fr 2fr 0.9fr;
+  align-items:center;
+  gap:4px;
+  min-height:56px;
+  padding:8px 0;
+  border-bottom:0.5px solid rgba(0,0,0,0.08);
+  font-size:14px;
+  color:rgba(0,0,0,0.8);
+}
+.pg-tr.is-head{
+  min-height:32px;
+  font-size:12px;
+  color:rgba(0,0,0,0.6);
+}
+.pg-tr > span,
+.pg-tr > .pg-cell{
+  min-width:0;
+}
+.pg-tr b{
+  font-weight:500;
+}
+.pg-tr span,
+.pg-tr em{
+  display:block;
+}
+.pg-tr em{
+  margin-top:4px;
+  font-style:normal;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+}
+.pg-tr .pg-meal{
+  color:rgba(0,0,0,0.8);
+}
+.pg-group{
+  margin:0 -12px;
+  padding:8px 12px;
+  background:rgba(20,207,207,0.08);
+  font-size:14px;
+  font-weight:500;
+  color:#14CFCF;
+}
+
+/* ===== 怀孕回顾二级页：胎儿估重 ===== */
+.review-card-icon.is-preg-fetal{
+  background:rgba(232,112,154,0.14);
+  color:#E8709A;
+}
+.review-card-icon.is-preg-fetal svg{
+  width:18px;
+  height:18px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.ft-chips{
+  display:flex;
+  gap:4px;
+  margin-top:12px;
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+.ft-chips::-webkit-scrollbar{display:none}
+.ft-chips button{
+  flex:0 0 auto;
+  height:32px;
+  padding:0 12px;
+  border:0;
+  border-radius:80px;
+  background:#f2f2f5;
+  font:inherit;
+  font-size:14px;
+  font-weight:400;
+  color:rgba(0,0,0,0.6);
+  white-space:nowrap;
+  cursor:pointer;
+}
+.ft-chips button.is-active{
+  background:rgba(232,112,154,0.14);
+  color:#E8709A;
+  font-weight:500;
+}
+.ft-val{
+  font-size:12px;
+  font-weight:500;
+  fill:#E8709A;
+}
+.pw-tip .ft-tip-p{
+  color:#E8709A;
+}
+.ft-note{
+  margin:12px 0 0;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+}
+.ft-table{
+  margin-top:12px;
+  border:0.5px solid rgba(0,0,0,0.12);
+  border-radius:8px;
+  overflow:hidden;
+}
+.ft-tr{
+  display:grid;
+  grid-template-columns:52px repeat(5, minmax(0, 1fr));
+  align-items:center;
+  text-align:center;
+  min-height:64px;
+  padding:8px 4px;
+  border-top:0.5px solid rgba(0,0,0,0.08);
+  font-size:14px;
+  color:rgba(0,0,0,0.8);
+}
+.ft-tr.is-head{
+  min-height:40px;
+  border-top:0;
+  background:#f2f2f5;
+  font-size:12px;
+  color:rgba(0,0,0,0.6);
+}
+.ft-tr b{
+  display:block;
+  font-weight:500;
+}
+.ft-tr em{
+  display:block;
+  margin-top:4px;
+  font-style:normal;
+  font-size:12px;
+  color:rgba(0,0,0,0.4);
+}
+.ft-more{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  width:100%;
+  height:36px;
+  margin-top:4px;
+  border:0;
+  background:transparent;
+  font:inherit;
+  font-size:14px;
+  color:rgba(0,0,0,0.6);
+  cursor:pointer;
+}
+.ft-more svg{
+  width:16px;
+  height:16px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+.pd-nav-tabs.is-five{gap:12px}
+.pd-nav-tabs.is-five button{font-size:15px}
+.pg-day-chips{
+  display:flex;
+  flex-wrap:nowrap;
+  justify-content:center;
+  gap:8px;
+}
+.pg-day-chips button:focus:not(:focus-visible){outline:none}
+.pg-day-chips button{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  flex:0 0 auto;
+  height:24px;
+  padding:0 8px;
+  border:0;
+  border-radius:8px;
+  white-space:nowrap;
+  background:rgba(0,0,0,0.04);
+  font-family:inherit;
+  font-size:12px;
+  color:rgba(0,0,0,0.6);
+  cursor:pointer;
+}
+.pg-day-chips button i{width:8px;height:8px;border-radius:50%}
+.pg-day-chips button.is-active{
+  background:rgba(20,207,207,0.12);
+  color:rgba(0,0,0,0.8);
+  font-weight:500;
+}
+
+.ft-plain-table .ft-table{
+  margin-top:0;
+  border:0;
+  border-radius:12px;
+  background:#fff;
+}
+.ft-plain-table .ft-tr.is-head{background:rgba(0,0,0,0.03)}
+.ft-plain-table .ft-note{margin:12px 4px 0}
+
+.review-detail-content.ft-detail-content{
+  padding-top:16px;
+}
+
+.pw-plain-table{
+  background:#fff;
+  border-radius:12px;
+  padding:0 12px;
+  overflow:hidden;
+}
+
+.pg-plain-table .pg-table{
+  margin-top:0;
+}
+
+.pg-all-table{
+  background:#fff;
+  border-radius:12px;
+  padding:0 8px;
+  overflow:hidden;
+}
+.pg-all-tr{
+  display:grid;
+  grid-template-columns:40px repeat(8, minmax(0, 1fr));
+  align-items:center;
+  text-align:center;
+  min-height:44px;
+  font-size:14px;
+  color:rgba(0,0,0,0.8);
+  border-top:0.5px solid rgba(0,0,0,0.08);
+}
+.pg-all-tr:first-child{border-top:0}
+.pg-all-tr.is-head{
+  min-height:36px;
+  font-size:12px;
+  color:rgba(0,0,0,0.6);
+}
+
+.pg-gi{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  text-align:left;
+  font-size:12px;
+  line-height:1.29;
+}
+.pg-gi-line{
+  display:block;
+  color:rgba(0,0,0,0.8);
+}
+.pg-gi-line i{
+  display:inline-block;
+  margin-right:4px;
+  padding:0 4px;
+  border-radius:4px;
+  font-style:normal;
+  font-size:11px;
+  line-height:16px;
+}
+.pg-gi-line.is-low i{background:rgba(0,204,153,0.12);color:#00CC99}
+.pg-gi-line.is-high i{background:rgba(255,77,77,0.1);color:#FF4D4D}
