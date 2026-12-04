@@ -18615,7 +18615,7 @@
   color:rgba(0,0,0,0.8);
 }
 .pg-val{
-  font-size:12px;
+  font-size:14px;
   font-weight:500;
   fill:#14CFCF;
 }
@@ -18792,25 +18792,25 @@
   gap:8px;
 }
 .pg-day-chips button:focus:not(:focus-visible){outline:none}
+.pg-day-chips{gap:16px}
 .pg-day-chips button{
   display:inline-flex;
   align-items:center;
   gap:4px;
   flex:0 0 auto;
   height:24px;
-  padding:0 8px;
+  padding:0;
   border:0;
   border-radius:8px;
   white-space:nowrap;
-  background:rgba(0,0,0,0.04);
+  background:none;
   font-family:inherit;
-  font-size:12px;
+  font-size:14px;
   color:rgba(0,0,0,0.6);
   cursor:pointer;
 }
-.pg-day-chips button i{width:8px;height:8px;border-radius:50%}
+.pg-day-chips button i{width:12px;height:12px;border-radius:50%}
 .pg-day-chips button.is-active{
-  background:rgba(20,207,207,0.12);
   color:rgba(0,0,0,0.8);
   font-weight:500;
 }
@@ -19007,16 +19007,6 @@
   line-height:1.29;
   color:rgba(0,0,0,0.6);
   white-space:nowrap;
-}
-.review-overview-card.is-ovstrip-l1 .review-overview-trend-label{
-  height:auto;
-  margin:0 0 8px;
-  padding:0;
-  border-radius:0;
-  background:none;
-  font-size:14px;
-  line-height:20px;
-  color:rgba(0,0,0,0.6);
 }
 .review-overview-card.is-ovstrip-l1 .review-overview-chart{
   height:auto;
@@ -19562,6 +19552,22 @@
   font-size:17px;
   line-height:1.3;
   color:rgba(0,0,0,0.45);
+}
+.pw2-today-val{
+  margin:12px 0 0;
+  color:rgba(0,0,0,0.8);
+  line-height:1.19;
+}
+.pw2-today-val strong{
+  font-size:28px;
+  font-weight:500;
+  font-variant-numeric:tabular-nums;
+}
+.pw2-today-val em{
+  margin-left:4px;
+  font-style:normal;
+  font-size:14px;
+  font-weight:500;
 }
 .pw2-range-card{
   display:flex;
@@ -20234,4 +20240,371 @@
 }
 .pg2-full-card{
   padding:12px;
+}
+
+/* 孕期血糖：血糖趋势卡片右上角「?」+ 近7天总达标率 */
+.pg-help-btn{
+  flex:none;
+  width:16px;
+  height:16px;
+  margin-left:4px;
+  padding:0;
+  border:1px solid rgba(0,0,0,0.3);
+  border-radius:50%;
+  background:none;
+  color:rgba(0,0,0,0.45);
+  font-family:"PingFang SC", -apple-system, sans-serif;
+  font-size:11px;
+  font-weight:400;
+  line-height:14px;
+  text-align:center;
+  vertical-align:middle;
+  cursor:pointer;
+}
+.pg-help-btn.is-open{
+  border-color:#14CFCF;
+  color:#14CFCF;
+}
+.pg-stat-box{
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  gap:12px;
+  padding:12px 16px;
+  border:1px solid #D6F5F5;
+  border-radius:8px;
+  background:linear-gradient(180deg, #E4F9F9 0, #fff 100%);
+  font-family:"PingFang SC", -apple-system, sans-serif;
+}
+.pg-stat-box span{
+  display:flex;
+  align-items:center;
+  font-size:14px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+}
+.pg-stat-box p{
+  margin:4px 0 0;
+  display:flex;
+  align-items:baseline;
+  color:rgba(0,0,0,0.8);
+}
+.pg-stat-box p b{
+  font-size:28px;
+  line-height:1.19;
+  font-weight:500;
+  font-variant-numeric:tabular-nums;
+}
+.pg-stat-box p em{
+  margin-left:2px;
+  font-style:normal;
+  font-size:14px;
+  font-weight:400;
+}
+.pg-today-box{
+  margin-top:12px;
+  padding:12px 16px;
+  border-radius:8px;
+  background:#f2f2f5;
+  font-family:"PingFang SC", -apple-system, sans-serif;
+  font-size:17px;
+  line-height:1.47;
+  color:rgba(0,0,0,0.8);
+}
+.pg-today-box b{
+  font-weight:500;
+}
+.pg-rate-rule{
+  margin-top:8px;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+}
+
+/* 孕期体重：体重管理建议下方横幅 */
+.pw2-banner{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  margin:0 0 12px;
+  padding:12px 16px;
+  border:0.5px solid rgba(0,0,0,0.06);
+  border-radius:8px;
+  background:#fff;
+  font-family:"PingFang SC", -apple-system, sans-serif;
+  text-align:left;
+  cursor:pointer;
+}
+.pw2-banner:active{background:#e8e8ed}
+.pw2-banner-icon{
+  flex:none;
+  display:inline-flex;
+  width:18px;
+  height:18px;
+}
+.pw2-banner-text{
+  flex:1;
+  min-width:0;
+  font-size:14px;
+  line-height:1.29;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.pw2-banner .review-chevron,
+.pw2-banner svg:last-child{
+  flex:none;
+  width:16px;
+  height:16px;
+  stroke:rgba(0,0,0,0.6);
+  fill:none;
+}
+
+/* hCG：选中柱子上方显示隔天翻倍速率 + 标签；L1 趋势标签内的标签 */
+.pd-title-rate{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin-left:8px;
+  vertical-align:middle;
+}
+.pd-title-rate b{
+  font-size:28px;
+  line-height:1.19;
+  font-weight:500;
+  color:#9A6FD4;
+  font-variant-numeric:tabular-nums;
+}
+.pd-title-rate .pd-bar-tag{
+  height:20px;
+  line-height:20px;
+}
+.pd-bar-tag{
+  display:inline-flex;
+  align-items:center;
+  height:20px;
+  padding:0 6px;
+  border-radius:4px;
+  font-style:normal;
+  font-size:11px;
+  line-height:20px;
+  font-weight:400;
+  color:#fff;
+  white-space:nowrap;
+}
+.pd-bar-tag.is-hcg-low{background:#4F7CAE}
+/* 正常：与速率数字同格式（无底色、无绿色），L1 沿用趋势文字，标题沿用速率数字的字号与颜色 */
+.pd-bar-tag.is-hcg-ok{
+  padding:0;
+  height:auto;
+  background:none;
+  color:inherit;
+  font-size:inherit;
+  font-weight:500;
+  line-height:inherit;
+}
+.pd-title-rate .pd-bar-tag.is-hcg-ok{
+  font-size:28px;
+  line-height:1.19;
+  color:#9A6FD4;
+}
+.review-overview-trend-label .pd-bar-tag{
+  height:18px;
+  line-height:18px;
+  margin-left:2px;
+}
+
+/* 排卵试纸 L1 右侧：最近 6 天结果 + 最近强阳提示 */
+.ov-strip-recent{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  font-family:"PingFang SC", -apple-system, sans-serif;
+}
+.ov-strip-recent-pill{
+  display:inline-flex;
+  align-items:center;
+  height:20px;
+  padding:0 8px;
+  border-radius:4px;
+  background:#f2f2f5;
+  font-size:12px;
+  line-height:20px;
+  color:rgba(0,0,0,0.8);
+  white-space:nowrap;
+}
+.ov-strip-recent-row{
+  display:flex;
+  justify-content:space-between;
+  width:100%;
+}
+.ov-strip-recent-day{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+}
+.ov-strip-recent-day span{
+  font-size:11px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+}
+.ov-strip-recent-day.is-selected span{
+  color:#E0386F;
+  font-weight:500;
+}
+.ov-strip-chip{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  font-style:normal;
+  font-size:12px;
+  line-height:1;
+}
+.ov-strip-chip.is-weak{background:#FCE6EF;color:#E0386F}
+.ov-strip-chip.is-pos{background:#F9C4D8;color:#D0306A}
+.ov-strip-chip.is-strong{background:#E0386F;color:#fff;font-weight:500}
+.ov-strip-chip.is-none{background:#f2f2f5;color:rgba(0,0,0,0.3)}
+
+/* 怀孕回顾：产检单 L1 图标 */
+.review-overview-icon.is-preg-checkup{background:#FDE7EF}
+.review-overview-icon.is-preg-checkup svg{stroke:#C4185A}
+.review-overview-card.is-checkup-l1 .review-overview-chart{
+  height:auto;
+  overflow:visible;
+}
+.pc1-types{
+  display:flex;
+  gap:16px;
+}
+.pc1-tile{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+}
+.pc1-tile svg{
+  display:block;
+  width:36px;
+  height:40px;
+}
+.pc1-tile span{
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.8);
+  white-space:nowrap;
+}
+
+/* 怀孕回顾二级页：产检单（时间轴 + 报告照片网格） */
+.pc2-timeline{
+  position:relative;
+  padding-left:24px;
+}
+.pc2-timeline::before{
+  content:"";
+  position:absolute;
+  left:4px;
+  top:12px;
+  bottom:12px;
+  width:1px;
+  background:#d8d8de;
+}
+.pc2-group{
+  position:relative;
+  margin-bottom:24px;
+}
+.pc2-group::before{
+  content:"";
+  position:absolute;
+  left:-24px;
+  top:7px;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#ff4d88;
+}
+.pc2-group-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:12px;
+}
+.pc2-group-head h3{
+  margin:0;
+  font-size:17px;
+  line-height:1.3;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.pc2-group-head time{
+  font-size:14px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+}
+.pc2-grid{
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  gap:12px;
+}
+.pc2-card{
+  margin:0;
+  padding:8px;
+  border-radius:12px;
+  background:#fff;
+}
+.pc2-thumb{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  height:120px;
+  border-radius:8px;
+  background:#e4eaf0;
+  overflow:hidden;
+}
+.pc2-thumb img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.pc2-paper{
+  width:72%;
+  padding:8px;
+  border-radius:4px;
+  background:#fff;
+  box-shadow:0 0 0 0.5px rgba(0,0,0,0.04);
+}
+.pc2-paper b{
+  display:block;
+  font-size:11px;
+  line-height:1.29;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.pc2-paper span{
+  display:block;
+  height:2px;
+  margin-top:5px;
+  border-radius:1px;
+  background:#d5dbe3;
+}
+.pc2-paper span:nth-of-type(2){width:80%}
+.pc2-paper span:nth-of-type(3){width:60%}
+.pc2-paper-bar{
+  display:block;
+  height:9px;
+  margin-top:8px;
+  border-radius:2px;
+  background:#4c5561;
+}
+.pc2-paper.is-lab span{
+  margin-top:7px;
+}
+.pc2-card figcaption{
+  padding:8px 4px 2px;
+  font-size:14px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.8);
 }

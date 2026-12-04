@@ -620,7 +620,7 @@ function ReviewSampleMark(){
   );
 }
 
-function ReviewOverviewCard({title, iconClass, icon, status, trendPrefix, trendText, metricLabel, value, valueText, unit, metricNote, chart, cardClass='', sample=false, onOpen}){
+function ReviewOverviewCard({title, iconClass, icon, status, trendPrefix, trendText, trendTag, metricLabel, value, valueText, unit, metricNote, chart, cardClass='', sample=false, onOpen}){
   const isActionable = typeof onOpen === 'function';
   const handleKeyDown = event=>{
     if(!isActionable) return;
@@ -657,7 +657,7 @@ function ReviewOverviewCard({title, iconClass, icon, status, trendPrefix, trendT
         </div>
         <div className="review-overview-trend">
           {showTrendLabel ? (
-            <div className="review-overview-trend-label"><span>{trendPrefix}</span><b>{trendText}</b></div>
+            <div className="review-overview-trend-label"><span>{trendPrefix}</span><b>{trendText}</b>{trendTag}</div>
           ) : null}
           <div className="review-overview-chart">{chart}</div>
         </div>
@@ -4216,13 +4216,14 @@ function ReviewPeriodOverview({
   onOpenPregWeight,
   onOpenPregGlucose,
   onOpenPregFetal,
+  onOpenPregCheckup,
   variant = 'period',
 }){
   const isTrying = variant === 'trying';
   if(variant === 'pregnant'){
     return (
       <div className="review-overview-list is-pregnant-overview">
-        <PregnancyReviewOverview onOpenHormone={onOpenHormone} onOpenPregWeight={onOpenPregWeight} onOpenPregGlucose={onOpenPregGlucose} onOpenPregFetal={onOpenPregFetal}/>
+        <PregnancyReviewOverview onOpenHormone={onOpenHormone} onOpenPregWeight={onOpenPregWeight} onOpenPregGlucose={onOpenPregGlucose} onOpenPregFetal={onOpenPregFetal} onOpenPregCheckup={onOpenPregCheckup}/>
         <ReviewMoreFoot/>
       </div>
     );
@@ -4486,26 +4487,32 @@ function OvulationStripMiniChart({days}){
   );
 }
 
-/** 一级页右侧：本周期各结果次数分布（宽度按占比） */
-function OvulationStripDistBar({records}){
-  const items = ['weak', 'pos', 'strong'].map(key=>({
-    key,
-    label:OV_STRIP_LEVELS[key].label,
-    color:OV_STRIP_LEVELS[key].bar,
-    count:records.filter(r=>ovStripLevel(r.lh) === key).length,
-  })).filter(item=>item.count > 0);
-  const total = items.reduce((sum, item)=>sum + item.count, 0) || 1;
+/** 一级页右侧：最近 6 天的检测结果（弱/阳/强/未测），最近一次强阳高亮并在顶部标注 */
+const OV_STRIP_CHIP_TEXT = {weak:'弱', pos:'阳', strong:'强'};
+function ovStripLastStrongDate(cycle){
+  const strongs = cycle.records.filter(r=>ovStripLevel(r.lh) === 'strong');
+  return strongs.length ? strongs[strongs.length - 1].date : null;
+}
+function OvulationStripRecentChart({cycle}){
+  const days = cycle.window.slice(-6).map(w=>{
+    const hits = cycle.records.filter(r=>r.date === w.date);
+    const peak = hits.reduce((m, r)=>Math.max(m, r.lh), 0);
+    return {date:w.date, dayNum:w.date.split('/')[1], level:hits.length ? ovStripLevel(peak) : null};
+  });
+  const lastStrong = ovStripLastStrongDate(cycle);
   return (
-    <div className="ov-strip-dist" role="img" aria-label={items.map(item=>item.label + item.count + '次').join('，')}>
-      <div className="ov-strip-dist-bar">
-        {items.map(item=>(
-          <i key={item.key} style={{flex:item.count / total, background:item.color}}/>
-        ))}
-      </div>
-      <div className="ov-strip-dist-legend">
-        {items.map(item=>(
-          <span key={item.key}>{item.label} {item.count}</span>
-        ))}
+    <div className="ov-strip-recent">
+      <div className="ov-strip-recent-row">
+        {days.map(d=>{
+          const selected = d.date === lastStrong;
+          const level = d.level || 'none';
+          return (
+            <div key={d.date} className={'ov-strip-recent-day' + (selected ? ' is-selected' : '')}>
+              <i className={'ov-strip-chip is-' + level}>{d.level ? OV_STRIP_CHIP_TEXT[d.level] : '—'}</i>
+              <span>{d.dayNum}</span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -4514,21 +4521,20 @@ function OvulationStripDistBar({records}){
 function OvulationStripOverviewCard({sample=false, onOpen}){
   const model = React.useMemo(()=>ovStripModel(OV_STRIP_CYCLES[OV_STRIP_CYCLES.length - 1]), []);
   const level = OV_STRIP_LEVELS[ovStripLevel(model.latest.lh)];
-  const [lm, ld] = model.latest.date.split('/');
-  const latestText = lm + '月' + ld + '日 ' + model.latest.time;
+  const lastStrong = ovStripLastStrongDate(OV_STRIP_CYCLES[OV_STRIP_CYCLES.length - 1]);
   return (
     <ReviewOverviewCard
       title="排卵试纸"
       iconClass="is-ovstrip"
       icon={<ReviewOvulationStripIcon/>}
       cardClass="is-ovstrip-l1"
-      trendPrefix={'本周期 · ' + model.count + ' 次检测'}
+      trendPrefix={lastStrong ? '最近强阳' : undefined}
+      trendText={lastStrong || undefined}
       metricLabel="最新检测"
       value={level.label}
       unit={'LH ' + model.latest.lh}
-      metricNote={latestText}
       sample={sample}
-      chart={<OvulationStripDistBar records={OV_STRIP_CYCLES[OV_STRIP_CYCLES.length - 1].records}/>}
+      chart={<OvulationStripRecentChart cycle={OV_STRIP_CYCLES[OV_STRIP_CYCLES.length - 1]}/>}
       onOpen={onOpen}
     />
   );
@@ -5506,12 +5512,62 @@ function PregFetalMini(){
   );
 }
 
-function PregnancyReviewOverview({onOpenHormone, onOpenPregWeight, onOpenPregGlucose, onOpenPregFetal}){
+/* ===== 怀孕回顾：产检单 ===== */
+function PregCheckupIcon(){
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="5" y="4" width="14" height="17" rx="3"/>
+      <path d="M9.5 4V3h5v1"/>
+      <path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/>
+    </svg>
+  );
+}
+
+/* 一级页右侧：本次产检包含的报告类型（超声 / 检验） */
+function PregCheckupTile({kind}){
+  const isUs = kind === 'us';
+  return (
+    <div className="pc1-tile">
+      <svg viewBox="0 0 36 40" width="36" height="40" aria-hidden="true">
+        {isUs ? (
+          <>
+            <rect x="0.5" y="0.5" width="35" height="39" rx="8" fill="#FFF4F8" stroke="#E1A1B8"/>
+            <rect x="7" y="8" width="14" height="2.5" rx="1.25" fill="#C2517A"/>
+            <rect x="6" y="14" width="24" height="12" rx="3" fill="#4A2340"/>
+            <ellipse cx="18" cy="20" rx="5" ry="3" fill="#F7B3CC"/>
+            <ellipse cx="18" cy="20" rx="2.400" ry="1.400" fill="#FFE5EF"/>
+            <rect x="7" y="30" width="10" height="2.5" rx="1.25" fill="#C2517A"/>
+          </>
+        ) : (
+          <>
+            <rect x="0.5" y="0.5" width="35" height="39" rx="8" fill="#F5F4F8" stroke="#CAC5D6"/>
+            <rect x="7" y="8" width="14" height="2.5" rx="1.25" fill="#7A7587"/>
+            <rect x="6" y="14" width="24" height="13" rx="2" fill="none" stroke="#8E889D" strokeWidth="1.200"/>
+            <path d="M6 20.500h24M18 14v13" stroke="#8E889D" strokeWidth="1.200"/>
+            <rect x="7" y="31" width="10" height="2.5" rx="1.25" fill="#7A7587"/>
+          </>
+        )}
+      </svg>
+      <span>{isUs ? '超声报告' : '检验报告'}</span>
+    </div>
+  );
+}
+
+function PregCheckupTypes({kinds}){
+  return (
+    <div className="pc1-types">
+      {kinds.map(kind=><PregCheckupTile key={kind} kind={kind}/>)}
+    </div>
+  );
+}
+
+function PregnancyReviewOverview({onOpenHormone, onOpenPregWeight, onOpenPregGlucose, onOpenPregFetal, onOpenPregCheckup}){
   return (
     <>
       <ReviewOverviewCard
         title="HCG" iconClass="preg-icon is-preg-hcg" icon={<PregTubeIcon/>}
-        trendPrefix="翻倍速率" trendText="85%"
+        trendPrefix="隔天翻倍速率" trendText={PREG_HCG_RATES[PREG_HCG_RATES.length - 1] + '%'}
+        trendTag={(()=>{ const t = pregHcgTag(PREG_HCG_RATES[PREG_HCG_RATES.length - 1]); return t ? <span className={'pd-bar-tag ' + t.tone}>{t.text}</span> : null; })()}
         metricLabel="最新记录" value="8,560" unit="mIU/mL"
         chart={<PregHcgMini/>}
         onOpen={()=>onOpenHormone?.('hcg')}
@@ -5533,7 +5589,7 @@ function PregnancyReviewOverview({onOpenHormone, onOpenPregWeight, onOpenPregGlu
       <ReviewOverviewCard
         title="孕期血糖" iconClass="preg-icon is-preg-glucose" icon={<PregDropIcon/>}
         trendPrefix="午餐后血糖" trendText="正常"
-        metricLabel="最新记录" value="5.0" unit="mmol/L"
+        metricLabel="最新记录" value={PG_TODAY_LAST.toFixed(1)} unit="mmol/L"
         chart={<PregGlucoseMini/>}
         onOpen={()=>onOpenPregGlucose?.()}
       />
@@ -5543,6 +5599,15 @@ function PregnancyReviewOverview({onOpenHormone, onOpenPregWeight, onOpenPregGlu
         metricLabel="最新估重" value="2.56" unit="斤"
         chart={<PregFetalMini/>}
         onOpen={()=>onOpenPregFetal?.()}
+      />
+      <ReviewOverviewCard
+        title="产检单" iconClass="preg-icon is-preg-checkup" icon={<PregCheckupIcon/>}
+        cardClass="is-checkup-l1"
+        trendPrefix="最近产检" trendText={PREG_CHECKUP_GROUPS[0].wk}
+        metricLabel="本次孕期"
+        value={PREG_CHECKUP_GROUPS.reduce((sum, g)=>sum + g.items.length, 0)} unit="份报告"
+        chart={<PregCheckupTypes kinds={Array.from(new Set(PREG_CHECKUP_GROUPS[0].items.map(it=>it.kind)))}/>}
+        onOpen={()=>onOpenPregCheckup?.()}
       />
     </>
   );
@@ -5577,6 +5642,19 @@ function pregFmt(v){
 function pregDayDiff(a, b){
   const t = str=>{ const [m, d] = str.split('/').map(Number); return new Date(2026, m - 1, d).getTime(); };
   return Math.round((t(b) - t(a)) / 86400000);
+}
+
+// hCG 隔天翻倍速率：与前一次检测相比，按 2 天折算的增长比例（%）；首条无前值
+const PREG_HCG_RATES = PREG_HCG_DATA.map((d, i)=>{
+  if(i === 0) return null;
+  const prev = PREG_HCG_DATA[i - 1];
+  const days = pregDayDiff(prev.date, d.date) || 2;
+  return Math.round((Math.pow(d.v / prev.v, 2 / days) - 1) * 100);
+});
+// 速率标签：低于 66% 为不足，否则正常
+function pregHcgTag(rate){
+  if(rate == null) return null;
+  return rate < 66 ? {text:'不足', tone:'is-hcg-low'} : {text:'正常', tone:'is-hcg-ok'};
 }
 
 // 检查单示意：雌二醇（pmol/L）
@@ -5772,6 +5850,9 @@ function PregHormoneDetailPage({open, initialTab='hcg', onClose}){
   const hcg = PREG_HCG_DATA.find(d=>d.date === date);
   const prog = PREG_PROG_DATA.find(d=>d.date === date);
   const e2 = PREG_E2[date];
+  // 标题上展示当前选中日的隔天翻倍速率与标签（首条无前值则不展示）
+  const hcgRateNow = isHcg ? PREG_HCG_RATES[PREG_HCG_DATA.findIndex(d=>d.date === date)] : null;
+  const hcgTagNow = pregHcgTag(hcgRateNow);
   const sheet = [
     {name:'人绒毛膜促性腺激素', code:'hCG', value:hcg ? pregFmt(hcg.v) : null, unit:'mIU/mL'},
     {name:'孕酮', code:'P', value:prog ? (prog.nmol != null ? prog.nmol : prog.ng) : null, unit:prog ? (prog.nmol != null ? 'nmol/L' : 'ng/mL') : 'ng/mL'},
@@ -5806,7 +5887,15 @@ function PregHormoneDetailPage({open, initialTab='hcg', onClose}){
         <button type="button" className="review-detail-all-records" onClick={()=>setAllOpen(true)}>所有记录</button>
       </div>
       <div className="review-detail-content pd-page-content" ref={contentRef}>
-        <h2 className="pd-page-title">{copy.title}</h2>
+        <h2 className="pd-page-title">
+          {copy.title}
+          {isHcg && hcgRateNow != null ? (
+            <span className="pd-title-rate">
+              <b>{hcgRateNow}%</b>
+              <span className={'pd-bar-tag ' + hcgTagNow.tone}>{hcgTagNow.text}</span>
+            </span>
+          ) : null}
+        </h2>
         <p className="pd-page-desc">{copy.desc}</p>
         <PregHormoneBars kind={tab} selected={date} onSelect={d=>setSel(prev=>({...prev, [tab]:d}))}/>
 
@@ -6118,7 +6207,7 @@ function PregWeightDetailPage({open, onClose}){
       <div className="review-detail-content pd-page-content">
         <div className="pw2-today">
           <b>今日体重</b>
-          <span>未记录</span>
+          <p className="pw2-today-val"><strong>58.4</strong><em>公斤</em></p>
         </div>
         <section className="pd-card pw2-range-card" aria-label="建议范围">
           <div>
@@ -6138,6 +6227,15 @@ function PregWeightDetailPage({open, onClose}){
           </div>
           <PregWeightCurve mode={mode} selected={sel} onSelect={setSel}/>
         </section>
+        <button type="button" className="pw2-banner" onClick={()=>setGrowthOpen(true)}>
+          <span className="pw2-banner-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18">
+              <path d="M12 20.2 4.6 13.1a4.7 4.7 0 0 1 6.7-6.6L12 7.2l.7-.7a4.7 4.7 0 0 1 6.7 6.6z" fill="#ff4d88"/>
+            </svg>
+          </span>
+          <span className="pw2-banner-text">体重变化正常吗？定制专属体重监测计划</span>
+          <ReviewChevron/>
+        </button>
         <section className="pd-card" aria-label="体重管理建议">
           <h3 className="pd-card-title">体重管理建议</h3>
           <p className="pw2-advice">孕{cur}周时宝宝正在稳步发育，你的体重处于建议范围内。继续保持规律饮食、适量活动和充足睡眠，固定在每天同一时间称重并记录，更容易看清整体的变化趋势哦。</p>
@@ -6238,6 +6336,10 @@ const PG_PLOT_H = 200;
 function pgYOf(top, v){ return top + (PG_Y_MAX - v) / (PG_Y_MAX - PG_Y_MIN) * PG_PLOT_H; }
 
 const PG_DAY_LABELS = ['今天', '昨天', '前天', '11月29日', '11月28日', '11月27日', '11月26日'];
+/* 图例用短日期：11月29日 → 11/29 */
+function pgShortDay(i){ return PG_DAY_LABELS[i].replace(/^(\d+)月(\d+)日$/, '$1/$2'); }
+/* 今天最近一次测量值（午餐后） */
+const PG_TODAY_LAST = PG_WEEK_DAYS[0].lunch.post;
 
 /** 近7天：每天一条线，点击任意点位出现气泡（同时切换到该天） */
 function PgWeekChart({selDay=0, onSelectDay}){
@@ -6250,7 +6352,7 @@ function PgWeekChart({selDay=0, onSelectDay}){
   const xL = 36;
   const x0 = xL + 12;
   const x1 = W - 20;
-  const TOP = 64;
+  const TOP = 28;
   const PLOT_H = PG_PLOT_H;
   const H = TOP + PLOT_H + 44;
   const yOf = v=>pgYOf(TOP, v);
@@ -6260,7 +6362,7 @@ function PgWeekChart({selDay=0, onSelectDay}){
     isToday: di === selDay,
     pts: pgDayVals(day).map((v, i)=>(v != null ? {x:xOf(i), y:yOf(v), v, i, di} : null)).filter(Boolean),
   }));
-  const ordered = lines.slice().reverse();
+  const ordered = [lines[selDay]];
   const selLine = sel ? lines[sel.di] : null;
   const selPt = selLine ? selLine.pts.find(p=>p.i === sel.i) || null : null;
   const tipLeft = selPt ? Math.min(Math.max(selPt.x, 64), W - 64) : 0;
@@ -6309,10 +6411,10 @@ function PgWeekChart({selDay=0, onSelectDay}){
                     <circle
                       cx={p.x}
                       cy={p.y}
-                      r={isSel ? 6 : (line.isToday ? 4.5 : 2.5)}
-                      fill={line.isToday || isSel ? '#fff' : color}
-                      stroke={isSel || line.isToday ? PG_COLOR : color}
-                      strokeWidth={isSel ? 3 : (line.isToday ? 2.5 : 1)}
+                      r={isSel ? 6 : 4}
+                      fill={isSel ? '#fff' : color}
+                      stroke={PG_COLOR}
+                      strokeWidth={isSel ? 3 : 1}
                     />
                   </g>
                 );
@@ -6581,13 +6683,10 @@ function PregGlucoseDetailPage({open, onClose}){
       setAllOpen(false);
       setSheetOpen(false);
       setMealOpen(false);
+      setRuleOpen(false);
     }
   }, [open]);
-  const cells = [
-    {label:'测量次数', value:PG_7_STATS.count, unit:'次'},
-    {label:'测量天数', value:PG_7_STATS.days, unit:'天'},
-    {label:'总达标率', value:PG_7_STATS.rate, unit:''},
-  ];
+  const [ruleOpen, setRuleOpen] = React.useState(false);
   return (
     <>
     <section
@@ -6604,17 +6703,36 @@ function PregGlucoseDetailPage({open, onClose}){
       </div>
       <div className="review-detail-content review-mood-detail-content">
         <div className="review-detail-section-stack">
-          <ReviewDetailSectionCard
-            iconClass="is-preg-glucose"
-            icon={<PregDropIcon/>}
-            title="血糖趋势"
-            subtitle="2026年11月26日-今天"
-          >
+          <ReviewDetailSectionCard title="血糖趋势图">
+            <div className="pg-stat-box">
+              <div>
+                <span>近7天总测量数</span>
+                <p><b>{PG_7_STATS.count}</b><em>次</em></p>
+              </div>
+              <div>
+                <span>
+                  近7天总达标率
+                  <button
+                    type="button"
+                    className={'pg-help-btn' + (ruleOpen ? ' is-open' : '')}
+                    aria-label="达标规则说明"
+                    aria-expanded={ruleOpen}
+                    onClick={()=>setRuleOpen(v=>!v)}
+                  >?</button>
+                </span>
+                <p><b>{PG_7_STATS.rate.replace('%', '')}</b><em>%</em></p>
+              </div>
+            </div>
+            {ruleOpen ? (
+              <div className="pg-rate-rule">
+                达标规则（示意）：空腹、餐前血糖 ≤5.3 mmol/L，餐后血糖 ≤7.0 mmol/L。
+              </div>
+            ) : null}
             <PgWeekChart selDay={weekDay} onSelectDay={setWeekDay}/>
             <div className="pw-legend">
               <div className="pg-day-chips" role="tablist" aria-label="选择日期">
                 {[0, 1, 2, Math.max(3, weekDay)].map(i=>{
-                  const label = PG_DAY_LABELS[i];
+                  const label = pgShortDay(i);
                   return (
                     <button
                       key={i}
@@ -6630,13 +6748,8 @@ function PregGlucoseDetailPage({open, onClose}){
                 })}
               </div>
             </div>
-            <div className="pw-stats">
-              {cells.map(c=>(
-                <div key={c.label}>
-                  <span>{c.label}</span>
-                  <p><b>{c.value}</b>{c.unit ? <em>{c.unit}</em> : null}</p>
-                </div>
-              ))}
+            <div className="pg-today-box">
+              今日血糖 <b>{PG_TODAY_LAST.toFixed(1)}</b> mmol/L
             </div>
           </ReviewDetailSectionCard>
           <ReviewDetailSectionCard
@@ -6865,6 +6978,79 @@ function FetalAllRecordsPage({open, onClose}){
             </div>
           </section>
         ))}
+      </div>
+    </section>
+  );
+}
+
+/* ===== 怀孕回顾二级页：产检单（时间轴 + 已上传的报告照片；无解读/上传按钮） =====
+   item.img 有值时展示真实照片，否则用报告示意图占位 */
+const PREG_CHECKUP_GROUPS = [
+  {wk:'孕 24 周+2 天', date:'11 月 28 日', items:[
+    {title:'大排畸超声', kind:'us'},
+    {title:'血常规', kind:'lab'},
+  ]},
+  {wk:'孕 12 周+3 天', date:'9 月 6 日', items:[
+    {title:'NT 超声', kind:'us'},
+    {title:'尿常规', kind:'lab'},
+  ]},
+  {wk:'孕 6 周+2 天', date:'7 月 25 日', items:[
+    {title:'早孕超声', kind:'us'},
+  ]},
+];
+
+function PregCheckupThumb({item}){
+  if(item.img){
+    return (
+      <div className="pc2-thumb">
+        <img src={item.img} alt={item.title}/>
+      </div>
+    );
+  }
+  const isUs = item.kind === 'us';
+  return (
+    <div className="pc2-thumb" aria-hidden="true">
+      <div className={'pc2-paper' + (isUs ? ' is-us' : ' is-lab')}>
+        <b>{item.title}</b>
+        {isUs ? <i className="pc2-paper-bar"/> : null}
+        <span/><span/><span/>
+      </div>
+    </div>
+  );
+}
+
+function PregCheckupDetailPage({open, onClose}){
+  return (
+    <section
+      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label="产检单详情"
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <span className="review-detail-title">产检单</span>
+      </div>
+      <div className="review-detail-content pd-page-content">
+        <div className="pc2-timeline">
+          {PREG_CHECKUP_GROUPS.map(group=>(
+            <section className="pc2-group" key={group.wk}>
+              <header className="pc2-group-head">
+                <h3>{group.wk}</h3>
+                <time>{group.date}</time>
+              </header>
+              <div className="pc2-grid">
+                {group.items.map(item=>(
+                  <figure className="pc2-card" key={item.title}>
+                    <PregCheckupThumb item={item}/>
+                    <figcaption>{item.title}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -22779,6 +22965,7 @@ function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManage
   const [pregWeightOpen, setPregWeightOpen] = useState(false);
   const [pregGlucoseOpen, setPregGlucoseOpen] = useState(false);
   const [pregFetalOpen, setPregFetalOpen] = useState(false);
+  const [pregCheckupOpen, setPregCheckupOpen] = useState(false);
   const isPeriodMode = mode === '经期';
   // Tweaks：备孕回顾只保留 月经周期 / 经期健康度 / 体重 / 心情 / 饮食 / 黄金受孕期 / 排卵试纸
   const isTryingMode = reviewStage === 'trying';
@@ -22868,6 +23055,7 @@ function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManage
           onOpenPregWeight={()=>setPregWeightOpen(true)}
           onOpenPregGlucose={()=>setPregGlucoseOpen(true)}
           onOpenPregFetal={()=>setPregFetalOpen(true)}
+          onOpenPregCheckup={()=>setPregCheckupOpen(true)}
         />
         </>
       ) : <>
@@ -23021,6 +23209,7 @@ function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManage
       <PregWeightDetailPage open={pregWeightOpen} onClose={()=>setPregWeightOpen(false)}/>
       <PregGlucoseDetailPage open={pregGlucoseOpen} onClose={()=>setPregGlucoseOpen(false)}/>
       <FetalWeightDetailPage open={pregFetalOpen} onClose={()=>setPregFetalOpen(false)}/>
+      <PregCheckupDetailPage open={pregCheckupOpen} onClose={()=>setPregCheckupOpen(false)}/>
       <BeverageDetailPage open={beverageDetailOpen} onClose={()=>setBeverageDetailOpen(false)}/>
       <SkinDetailPage open={skinDetailOpen} onClose={()=>setSkinDetailOpen(false)}/>
       <SymptomDetailPage
