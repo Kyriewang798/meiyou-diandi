@@ -4386,6 +4386,7 @@ const OV_STRIP_CYCLES = [
     key:'prev2',
     label:'10.16–10.29',
     rangeText:'10月16日–10月29日',
+    loves:{'10/25':'22:15', '10/26':'23:20'},
     phases:[{label:'卵泡期', from:0, to:1}, {label:'易孕期', from:2, to:3}, {label:'排卵期', from:4, to:4}, {label:'黄体期', from:5, to:6}],
     window:[
       {date:'10/23', day:8}, {date:'10/24', day:9}, {date:'10/25', day:10}, {date:'10/26', day:11},
@@ -4405,6 +4406,7 @@ const OV_STRIP_CYCLES = [
     key:'prev',
     label:'10.30–11.17',
     rangeText:'10月30日–11月17日',
+    loves:{'11/10':'22:30', '11/11':'23:10'},
     phases:[{label:'卵泡期', from:0, to:1}, {label:'易孕期', from:2, to:3}, {label:'排卵期', from:4, to:4}, {label:'黄体期', from:5, to:6}],
     window:[
       {date:'11/8', day:10}, {date:'11/9', day:11}, {date:'11/10', day:12}, {date:'11/11', day:13},
@@ -4425,6 +4427,7 @@ const OV_STRIP_CYCLES = [
     key:'current',
     label:'当前周期',
     rangeText:'11月18日至今天',
+    loves:{'11/26':'22:10', '11/28':'23:05'},
     phases:[{label:'卵泡期', from:0, to:2}, {label:'易孕期', from:3, to:5}, {label:'排卵期', from:6, to:6}],
     window:[
       {date:'11/25', day:8}, {date:'11/26', day:9}, {date:'11/27', day:10}, {date:'11/28', day:11},
@@ -4453,10 +4456,10 @@ function ovStripModel(cycle){
   const peak = cycle.records.reduce((m, r)=>Math.max(m, r.lh), 0);
   // 记录列表倒序：最新的在最上面
   const ordered = cycle.records.slice().reverse();
-  const rows = ordered.map((r, i)=>({
-    ...r,
-    showDate: i === 0 || ordered[i - 1].date !== r.date,
-  }));
+  const rows = ordered.map((r, i)=>{
+    const showDate = i === 0 || ordered[i - 1].date !== r.date;
+    return {...r, showDate, love: showDate ? ((cycle.loves || {})[r.date] || null) : null};
+  });
   return {days, latest, peak, count:cycle.records.length, rows, phases:cycle.phases};
 }
 
@@ -4483,22 +4486,49 @@ function OvulationStripMiniChart({days}){
   );
 }
 
+/** 一级页右侧：本周期各结果次数分布（宽度按占比） */
+function OvulationStripDistBar({records}){
+  const items = ['weak', 'pos', 'strong'].map(key=>({
+    key,
+    label:OV_STRIP_LEVELS[key].label,
+    color:OV_STRIP_LEVELS[key].bar,
+    count:records.filter(r=>ovStripLevel(r.lh) === key).length,
+  })).filter(item=>item.count > 0);
+  const total = items.reduce((sum, item)=>sum + item.count, 0) || 1;
+  return (
+    <div className="ov-strip-dist" role="img" aria-label={items.map(item=>item.label + item.count + '次').join('，')}>
+      <div className="ov-strip-dist-bar">
+        {items.map(item=>(
+          <i key={item.key} style={{flex:item.count / total, background:item.color}}/>
+        ))}
+      </div>
+      <div className="ov-strip-dist-legend">
+        {items.map(item=>(
+          <span key={item.key}>{item.label} {item.count}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function OvulationStripOverviewCard({sample=false, onOpen}){
   const model = React.useMemo(()=>ovStripModel(OV_STRIP_CYCLES[OV_STRIP_CYCLES.length - 1]), []);
   const level = OV_STRIP_LEVELS[ovStripLevel(model.latest.lh)];
+  const [lm, ld] = model.latest.date.split('/');
+  const latestText = lm + '月' + ld + '日 ' + model.latest.time;
   return (
     <ReviewOverviewCard
       title="排卵试纸"
       iconClass="is-ovstrip"
       icon={<ReviewOvulationStripIcon/>}
       cardClass="is-ovstrip-l1"
-      trendPrefix="当前周期最高"
-      trendText={'LH ' + model.peak}
-      metricLabel="最新记录"
+      trendPrefix={'本周期 · ' + model.count + ' 次检测'}
+      metricLabel="最新检测"
       value={level.label}
       unit={'LH ' + model.latest.lh}
+      metricNote={latestText}
       sample={sample}
-      chart={<OvulationStripMiniChart days={model.days}/>}
+      chart={<OvulationStripDistBar records={OV_STRIP_CYCLES[OV_STRIP_CYCLES.length - 1].records}/>}
       onOpen={onOpen}
     />
   );
@@ -4613,13 +4643,13 @@ function OvulationStripChart({days, showCycleRow=true, loveDates=null, phases=nu
   );
 }
 
-function OvulationStripRecords({rows}){
+function OvulationStripRecords({rows, showLove=true}){
   return (
     <div className="ov-strip-records">
       {rows.map((row, index)=>{
         const level = OV_STRIP_LEVELS[ovStripLevel(row.lh)];
         return (
-          <div className="ov-strip-record" key={row.date + '-' + row.time + '-' + index}>
+          <div className={'ov-strip-record' + (showLove ? '' : ' is-no-love')} key={row.date + '-' + row.time + '-' + index}>
             <div className="ov-strip-record-meta">
               {row.showDate ? (<><b>{row.date}</b><span>第{row.day}天</span></>) : null}
             </div>
@@ -4640,6 +4670,11 @@ function OvulationStripRecords({rows}){
                 <small>LH{row.lh}</small>
               </span>
             </div>
+            {showLove ? (
+              <div className="ov-strip-record-love">
+                {row.love ? (<><ReviewGoldenHeart/><em>{row.love}</em></>) : null}
+              </div>
+            ) : null}
           </div>
         );
       })}
@@ -4654,12 +4689,18 @@ function OvulationStripAllRecordsPage({open, onClose}){
     document.addEventListener('keydown', handleKeyDown);
     return ()=>document.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
-  const rows = React.useMemo(()=>(
-    OV_STRIP_CYCLES.slice().reverse().flatMap(cycle=>cycle.records.slice().reverse())
+  const groups = React.useMemo(()=>(
+    OV_STRIP_CYCLES.slice().reverse().map(cycle=>({
+      key:cycle.key,
+      label:cycle.label,
+      rangeText:cycle.rangeText,
+      count:cycle.records.length,
+      rows:ovStripModel(cycle).rows,
+    }))
   ), []);
   return (
     <section
-      className={'review-cycle-detail is-fullscreen-detail review-mood-all-records-page' + (open ? ' is-open' : '')}
+      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
       aria-hidden={!open}
       aria-label="排卵试纸所有记录"
     >
@@ -4669,38 +4710,34 @@ function OvulationStripAllRecordsPage({open, onClose}){
         </button>
         <span className="review-detail-title">所有记录</span>
       </div>
-      <div className="review-detail-content review-mood-all-records-content">
-        <div className="ov-all-cols" aria-hidden="true">
-          <span>日期</span>
-          <span>LH值</span>
-          <span>结果</span>
-        </div>
-        <div className="review-detail-card review-mood-all-records-card ov-all-card">
-          <ul className="ov-all-list">
-            {rows.map((row, index)=>{
-              const level = OV_STRIP_LEVELS[ovStripLevel(row.lh)];
-              return (
-                <li key={row.date + '-' + row.time + '-' + index} className="ov-all-row">
-                  <div className="ov-all-date">
-                    <span>{row.date}</span>
-                    <em>{row.time}</em>
-                  </div>
-                  <span className="ov-all-lh">{row.lh}</span>
-                  <span className="ov-all-result"><b style={{background:level.pill}}>{level.label}</b></span>
-                </li>
-              );
-            })}
-          </ul>
+      <div className="review-detail-content">
+        <div className="review-detail-section-stack">
+          {groups.map(group=>(
+            <section className="review-detail-card ov-all-photo-card" key={group.key} aria-label={group.label + '试纸照片'}>
+              <header className="ov-all-photo-head">
+                <b>{group.label === '当前周期' ? '当前周期' : group.label}</b>
+                <span>{group.rangeText} · 共{group.count}张</span>
+              </header>
+              <OvulationStripRecords rows={group.rows} showLove={false}/>
+            </section>
+          ))}
         </div>
       </div>
     </section>
   );
 }
 
-function OvulationStripDetailPage({open, onClose}){
+/** 一句话解读：取 LH 峰值所在日 */
+function ovStripReading(cycle, model){
+  const peakRow = cycle.records.reduce((m, r)=>(r.lh > m.lh ? r : m), cycle.records[0]);
+  const label = OV_STRIP_LEVELS[ovStripLevel(peakRow.lh)].label;
+  const who = cycle.key === 'current' ? '本周期' : '该周期';
+  return <>{who}第 <b>{peakRow.day}</b> 天出现<b>{label}</b>。</>;
+}
+
+function OvulationStripDetailPage({open, onClose, onOpenGolden}){
   const [cycleKey, setCycleKey] = React.useState('current');
   const [allOpen, setAllOpen] = React.useState(false);
-  const [selDate, setSelDate] = React.useState(null);
   const contentRef = React.useRef(null);
   React.useEffect(()=>{
     if(open) setCycleKey('current');
@@ -4712,11 +4749,6 @@ function OvulationStripDetailPage({open, onClose}){
   }, [cycleKey]);
   const cycle = OV_STRIP_CYCLES.find(item=>item.key === cycleKey) || OV_STRIP_CYCLES[OV_STRIP_CYCLES.length - 1];
   const model = React.useMemo(()=>ovStripModel(cycle), [cycle]);
-  React.useEffect(()=>{
-    const withData = model.days.filter(d=>d.lh);
-    const last = withData[withData.length - 1];
-    setSelDate(last ? last.date : model.days[model.days.length - 1].date);
-  }, [model]);
   return (
     <>
     <section
@@ -4751,34 +4783,21 @@ function OvulationStripDetailPage({open, onClose}){
           <ReviewDetailSectionCard
             iconClass="is-ovstrip"
             icon={<ReviewOvulationStripIcon/>}
-            title="LH变化趋势"
-            subtitle={cycle.rangeText}
-          >
-            <OvulationStripChart days={model.days} showCycleRow={false} phases={model.phases} showAxisTitle={false} selectedDate={selDate} onSelect={setSelDate}/>
-            <div className="review-mood-trend-foot">
-              <div className="review-mood-trend-insight-row review-weight-stat-row ov-strip-stats">
-                <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
-                  <span className="review-mood-trend-record-card-title">最新LH值</span>
-                  <p><b>{model.latest.lh}</b></p>
-                </div>
-                <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
-                  <span className="review-mood-trend-record-card-title">最高LH值</span>
-                  <p><b>{model.peak}</b></p>
-                </div>
-                <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
-                  <span className="review-mood-trend-record-card-title">检测次数</span>
-                  <p><b>{model.count}</b><em>次</em></p>
-                </div>
-              </div>
-            </div>
-          </ReviewDetailSectionCard>
-          <ReviewDetailSectionCard
-            iconClass="is-ovstrip"
-            icon={<ReviewOvulationStripIcon/>}
-            title="排卵试纸记录"
+            title="LH趋势"
           >
             <OvulationStripRecords rows={model.rows}/>
+            <div className="review-love-insight">{ovStripReading(cycle, model)}</div>
           </ReviewDetailSectionCard>
+          <section className="review-detail-card ov-strip-banner" aria-label="查看详细排卵分析">
+            <div className="ov-strip-banner-text">
+              <div className="ov-strip-banner-title">
+                <b>查看详细排卵分析</b>
+                <span className="ov-strip-banner-vip">VIP</span>
+              </div>
+              <p>根据测排结果，黄金受孕期已更新</p>
+            </div>
+            <button type="button" className="ov-strip-banner-btn" onClick={()=>onOpenGolden?.()}>点击查看</button>
+          </section>
         </div>
       </div>
     </section>
@@ -5164,7 +5183,7 @@ function GoldenPeriodDetailPage({open, onClose}){
       </div>
       <div className="review-detail-content review-love-detail-content" ref={contentRef} onScroll={handleScroll}>
         <div className="review-love-detail-top">
-          <div className="review-segment is-symptom-range" role="tablist" aria-label="周期">
+          <div className="review-golden-tabs" role="tablist" aria-label="周期">
             {GOLDEN_CYCLES.map(item=>(
               <button
                 key={item.key}
@@ -5426,18 +5445,16 @@ function PregHcgMini(){
 
 function PregProgesteroneMini(){
   const barW = 17;
-  const bars = [{c:1, v:0.58}, {c:3, v:1}, {c:5, v:0.76}];
-  const slot = PREG_CW / 6;
-  const cx = i=>slot * i + slot / 2;
-  const dots = [[cx(0), 28], [cx(3), 16], [cx(4), 12]];
+  const eq = d=>(d.nmol != null ? d.nmol : d.ng * 3.18);
+  const vals = PREG_PROG_DATA.map(eq);
+  const max = Math.max(...vals);
+  const gap = (PREG_CW - vals.length * barW) / (vals.length - 1);
   return (
     <svg viewBox={'0 0 ' + PREG_CW + ' ' + PREG_CH} preserveAspectRatio="none" role="img" aria-label="孕酮变化趋势">
-      {bars.map((b, i)=>{
-        const h = b.v * 36;
-        return <rect key={i} x={cx(b.c) - barW / 2} y={PREG_CH - h} width={barW} height={h} rx="5" fill="#F9A0BF"/>;
+      {vals.map((v, i)=>{
+        const h = Math.max(8, v / max * PREG_CH);
+        return <rect key={i} x={i * (barW + gap)} y={PREG_CH - h} width={barW} height={h} rx="5" fill="#F9A0BF"/>;
       })}
-      <path d={'M' + dots.map(p=>p.join(' ')).join('L')} fill="none" stroke="#A98AEE" strokeWidth="2.200" strokeDasharray="3.500 3.500" strokeLinecap="round"/>
-      {dots.map((p, i)=><circle key={i} cx={p[0]} cy={p[1]} r="4" fill="#fff" stroke="#A98AEE" strokeWidth="2"/>)}
     </svg>
   );
 }
@@ -5494,7 +5511,7 @@ function PregnancyReviewOverview({onOpenHormone, onOpenPregWeight, onOpenPregGlu
     <>
       <ReviewOverviewCard
         title="HCG" iconClass="preg-icon is-preg-hcg" icon={<PregTubeIcon/>}
-        trendPrefix="隔天增长率" trendText="85%"
+        trendPrefix="翻倍速率" trendText="85%"
         metricLabel="最新记录" value="8,560" unit="mIU/mL"
         chart={<PregHcgMini/>}
         onOpen={()=>onOpenHormone?.('hcg')}
@@ -5522,7 +5539,7 @@ function PregnancyReviewOverview({onOpenHormone, onOpenPregWeight, onOpenPregGlu
       />
       <ReviewOverviewCard
         title="胎儿估重" iconClass="preg-icon is-preg-fetal" icon={<PregBabyIcon/>}
-        trendPrefix="孕28周估重" trendText="偏高"
+        trendPrefix="孕28周估重" trendText="适宜"
         metricLabel="最新估重" value="2.56" unit="斤"
         chart={<PregFetalMini/>}
         onOpen={()=>onOpenPregFetal?.()}
@@ -5548,8 +5565,6 @@ const PREG_PROG_DATA = [
   {date:'11/18', wk:'5周1天', ng:25},
   {date:'11/20', wk:'5周3天', nmol:65},
 ];
-const PREG_NMOL_MAX = 127.2;
-const PREG_NG_MAX = 40;
 const PREG_HORMONE_STYLE = {
   hcg:{color:'#9A6FD4', bar:'#DCCFF3', barOn:'#A58BE8', dot:'#9B86DC'},
   prog:{color:'#E8709A', bar:'#F2C6D6', barOn:'#E39BB8', dot:'#9B86DC'},
@@ -5564,134 +5579,99 @@ function pregDayDiff(a, b){
   return Math.round((t(b) - t(a)) / 86400000);
 }
 
-function pregHormoneStats(kind){
-  if(kind === 'hcg'){
-    const a = PREG_HCG_DATA[PREG_HCG_DATA.length - 2];
-    const b = PREG_HCG_DATA[PREG_HCG_DATA.length - 1];
-    return {count:PREG_HCG_DATA.length, gap:pregDayDiff(a.date, b.date), pct:(b.v - a.v) / a.v * 100, changeLabel:'隔天增长率'};
-  }
-  // 孕酮两种单位的记录统一折算为 nmol/L（1 ng/mL ≈ 3.18 nmol/L）后比较
-  const eq = d=>(d.nmol != null ? d.nmol : d.ng * 3.18);
-  const a = PREG_PROG_DATA[PREG_PROG_DATA.length - 2];
-  const b = PREG_PROG_DATA[PREG_PROG_DATA.length - 1];
-  return {count:PREG_PROG_DATA.length, gap:pregDayDiff(a.date, b.date), pct:(eq(b) - eq(a)) / eq(a) * 100, changeLabel:'较上次变化'};
+// 检查单示意：雌二醇（pmol/L）
+const PREG_E2 = {'11/10':180, '11/12':260, '11/14':340, '11/16':420, '11/18':510, '11/20':560};
+
+const PREG_HORMONE_COPY = {
+  hcg:{
+    title:'hCG隔天翻倍速率',
+    desc:'hCG只要隔天的增长速率合格就正常，别过度在意数值高低，记得2天后再次测量并记录哦~',
+    topic:'问问167万孕早期姐妹，有问必答',
+    quotes:['“hCG值竟...”', '“六周多我的hCG...”'],
+  },
+  prog:{
+    title:'孕酮值',
+    desc:'孕酮水平良好，说明胚胎可能已经在子宫里顺利着床啦！期待胎宝宝健康发育吧~',
+    topic:'数值良好，跟167万孕早期姐妹分享',
+    quotes:['“hCG就毕业了......”', '“孕酮只有6.47”'],
+  },
+};
+
+function pregFullDate(date){
+  const [m, d] = date.split('/');
+  return '2026年' + Number(m) + '月' + Number(d) + '日';
 }
 
-function PregHormoneChart({kind, selected, onSelect}){
-  const isHcg = kind === 'hcg';
-  const st = PREG_HORMONE_STYLE[kind];
-  const data = isHcg ? PREG_HCG_DATA : PREG_PROG_DATA;
-  const n = data.length;
-  const plotH = 140;
-  const leftTicks = isHcg ? [10000, 7500, 5000, 2500, 0] : [127.2, 95.4, 63.6, 31.8, 0];
-  const rightTicks = [40, 30, 20, 10, 0];
-  const leftMax = leftTicks[0];
-  const barOf = d=>{
-    if(isHcg) return Math.max(14, d.v / leftMax * plotH);
-    return d.nmol != null ? Math.max(14, d.nmol / leftMax * plotH) : null;
-  };
-  const dotOf = d=>(d.ng != null ? d.ng / PREG_NG_MAX * plotH : null);
-  const dots = isHcg ? [] : data.map((d, i)=>({d, i, y:dotOf(d)})).filter(o=>o.y != null);
-  const cx = i=>((i + 0.5) / n * 100);
+/** 柱状图：点柱子切换下方检查单 */
+function PregHormoneBars({kind, selected, onSelect}){
+  const data = kind === 'hcg' ? PREG_HCG_DATA : PREG_PROG_DATA;
+  const eq = d=>(kind === 'hcg' ? d.v : (d.nmol != null ? d.nmol : d.ng * 3.18));
+  const max = Math.max(...data.map(eq));
+  const H = 150;
+  const text = d=>(kind === 'hcg' ? pregFmt(d.v) : (d.nmol != null ? d.nmol : d.ng));
   return (
-    <div className="ov-strip-chart pd-chart" style={{'--ov-plot-h':plotH + 'px', '--pd-color':st.color}} role="img" aria-label={isHcg ? 'HCG变化趋势柱状图' : '孕酮值柱状图'}>
-      <div className="ov-strip-chart-plot">
-        <div className="ov-strip-yaxis pd-yaxis" aria-hidden="true">
-          {leftTicks.map(t=>(
-            <span key={t} style={{bottom:(t / leftMax * 100) + '%', color:isHcg ? undefined : st.color}}>{t}</span>
-          ))}
-        </div>
-        <div className="ov-strip-plot">
-          {leftTicks.map(t=>(
-            <i key={t} className={'ov-strip-grid' + (t === 0 ? ' is-base' : '')} style={{bottom:(t / leftMax * 100) + '%'}} aria-hidden="true"/>
-          ))}
-          <div className="ov-strip-cols" style={{gridTemplateColumns:'repeat(' + n + ', minmax(0, 1fr))'}}>
-            {data.map((d, index)=>{
-              const sel = selected === d.date;
-              const h = barOf(d);
-              const dy = dotOf(d);
-              const target = h != null ? h : (dy != null ? dy + 5 : 0);
-              const value = isHcg ? pregFmt(d.v) : (d.nmol != null ? d.nmol : null);
-              return (
-                <div
-                  key={d.date}
-                  className={'ov-strip-col pd-col is-selectable' + (sel ? ' is-selected' : '')}
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={sel}
-                  onClick={()=>onSelect(d.date)}
-                  onKeyDown={event=>{ if(event.key === 'Enter' || event.key === ' '){ event.preventDefault(); onSelect(d.date); } }}
-                >
-                  {sel ? (
-                    <div
-                      className={'ov-strip-tip' + (index === 0 ? ' is-start' : (index === n - 1 ? ' is-end' : ''))}
-                      style={{bottom:(plotH + 6) + 'px', '--tip-line':Math.max(8, plotH + 6 - target) + 'px'}}
-                      role="status"
-                    >
-                      {isHcg
-                        ? <b>{pregFmt(d.v)}<i>mIU/mL</i></b>
-                        : (d.nmol != null ? <b>{d.nmol}<i>nmol/L</i></b> : <b>{d.ng}<i>ng/mL</i></b>)}
-                      <span>{d.date} · 孕{d.wk}</span>
-                    </div>
-                  ) : null}
-                  {h != null ? (
-                    <div className="ov-strip-bar pd-bar" style={{height:h + 'px', background:sel ? st.barOn : st.bar}}/>
-                  ) : null}
-                  {h != null && !sel ? <em className="pd-val" style={{bottom:(h + 4) + 'px', color:st.color}}>{value}</em> : null}
-                </div>
-              );
-            })}
-          </div>
-          {!isHcg ? (
-            <>
-              <svg className="pd-line" viewBox={'0 0 ' + (n * 100) + ' ' + plotH} preserveAspectRatio="none" aria-hidden="true">
-                <polyline
-                  points={dots.map(o=>((o.i + 0.5) * 100) + ',' + (plotH - o.y)).join(' ')}
-                  fill="none" stroke={st.dot} strokeWidth="2.5" strokeDasharray="5 4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-              {dots.map(o=>(
-                <React.Fragment key={o.d.date}>
-                  <i className="pd-dot" style={{left:cx(o.i) + '%', bottom:(o.y - 5) + 'px', background:st.dot}} aria-hidden="true"/>
-                  {selected !== o.d.date ? <em className="pd-val is-dot" style={{left:cx(o.i) + '%', bottom:(o.y + 9) + 'px', color:st.dot}}>{o.d.ng}</em> : null}
-                </React.Fragment>
-              ))}
-            </>
-          ) : null}
-        </div>
-        {!isHcg ? (
-          <div className="ov-strip-yaxis pd-yaxis is-right" aria-hidden="true">
-            {rightTicks.map(t=>(
-              <span key={t} style={{bottom:(t / 40 * 100) + '%', color:st.dot}}>{t}</span>
-            ))}
-          </div>
-        ) : null}
+    <div className="pd-bars" role="group" aria-label={kind === 'hcg' ? 'hCG数值柱状图' : '孕酮数值柱状图'}>
+      <div className="pd-bars-plot">
+        {data.map(d=>{
+          const sel = selected === d.date;
+          return (
+            <button
+              key={d.date}
+              type="button"
+              className={'pd-bar-col' + (sel ? ' is-selected' : '')}
+              aria-pressed={sel}
+              aria-label={d.date + ' ' + text(d)}
+              onClick={()=>onSelect(d.date)}
+            >
+              <em>{text(d)}</em>
+              <i style={{height:Math.max(28, eq(d) / max * H) + 'px'}}/>
+            </button>
+          );
+        })}
       </div>
-      <div className="ov-strip-xrow pd-xrow" aria-hidden="true">
-        <b/>
-        <div className="ov-strip-xcells" style={{gridTemplateColumns:'repeat(' + n + ', minmax(0, 1fr))'}}>
-          {data.map(d=>(
-            <span key={d.date} className={selected === d.date ? 'is-selected' : ''}>{d.date}</span>
-          ))}
-        </div>
-        {!isHcg ? <b className="is-right"/> : null}
+      <div className="pd-bars-x" aria-hidden="true">
+        {data.map(d=>(
+          <span key={d.date} className={selected === d.date ? 'is-selected' : ''}>{d.date}</span>
+        ))}
       </div>
-      <div className="ov-strip-xrow pd-xrow is-wk" aria-hidden="true">
-        <b/>
-        <div className="ov-strip-xcells" style={{gridTemplateColumns:'repeat(' + n + ', minmax(0, 1fr))'}}>
-          {data.map(d=>(
-            <span key={d.date}>{d.wk}</span>
-          ))}
-        </div>
-        {!isHcg ? <b className="is-right"/> : null}
-      </div>
-      {!isHcg ? (
-        <div className="pd-legend">
-          <span><i className="is-sq" style={{background:st.barOn}}/>nmol/L</span>
-          <span><i className="is-ln" style={{background:st.dot}}/>ng/mL</span>
-        </div>
-      ) : null}
     </div>
+  );
+}
+
+function PregSheetIcon(){
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="5" fill="#B38AF0"/>
+      <path d="M8 9h8M8 12h8M8 15h5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" fill="none"/>
+    </svg>
+  );
+}
+
+function PregAvatar({ai=false, doctor=false}){
+  return (
+    <svg className="pd-avatar" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="24" fill={doctor ? '#DCE3FB' : '#FFD9EA'}/>
+      <path d="M10 26a14 14 0 0 1 28 0v6H10z" fill={doctor ? '#6B4A3C' : '#FFC83D'}/>
+      <circle cx="24" cy="27" r="10" fill="#FFE4CF"/>
+      <circle cx="20" cy="27" r="1.4" fill="#4A3A3A"/>
+      <circle cx="28" cy="27" r="1.4" fill="#4A3A3A"/>
+      <path d="M21.5 31.200q2.500 2 5 0" stroke="#E0707A" strokeWidth="1.2" strokeLinecap="round" fill="none"/>
+      {doctor ? <path d="M16 40h16l-2-5H18z" fill="#fff"/> : null}
+      {ai ? <rect x="31" y="35" width="12" height="9" rx="4.500" fill="#B38AF0"/> : null}
+      {ai ? <text x="37" y="42" textAnchor="middle" fontSize="6.500" fill="#fff" fontFamily="PingFang SC, sans-serif">AI</text> : null}
+    </svg>
+  );
+}
+
+function PregGuideIcon({letter, tone}){
+  return (
+    <svg className="pd-guide-icon" viewBox="0 0 40 40" aria-hidden="true">
+      <rect x="9" y="6" width="22" height="28" rx="5" fill={tone} opacity="0.55"/>
+      <rect x="14" y="3" width="22" height="28" rx="5" fill={tone} opacity="0.85"/>
+      {letter
+        ? <text x="25" y="22.500" textAnchor="middle" fontSize="13" fill="#fff" fontFamily="PingFang SC, sans-serif">{letter}</text>
+        : <g fill="#fff"><circle cx="25" cy="14" r="2.200"/><circle cx="20.500" cy="22" r="2.200"/><circle cx="29.500" cy="22" r="2.200"/></g>}
+    </svg>
   );
 }
 
@@ -5702,11 +5682,19 @@ function pregAllRecordRows(){
   return Object.values(byDate).sort((a, b)=>(a.date < b.date ? 1 : -1));
 }
 
-function PregEditIcon(){
+function PregMascot({className='pd-all-mascot'}){
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M11 4H6.5A2.5 2.5 0 0 0 4 6.500v11A2.500 2.500 0 0 0 6.500 20h11a2.500 2.500 0 0 0 2.500-2.500V13"/>
-      <path d="M18.500 3.500l2 2L12 14l-3 1 1-3z"/>
+    <svg className={className} viewBox="0 0 72 72" aria-hidden="true">
+      <path d="M36 8c0-4 3-6 7-6-.5 4-3 6-7 6z" fill="#7ACB3B"/>
+      <ellipse cx="36" cy="34" rx="26" ry="25" fill="#FFD43B"/>
+      <path d="M12 30c4-14 20-18 30-14 8 3 14 8 18 14-10-4-20-6-30-4-6 1-12 3-18 4z" fill="#FF5C7A"/>
+      <circle cx="26" cy="38" r="8" fill="#fff" stroke="#4A3A3A" strokeWidth="1.600"/>
+      <circle cx="46" cy="38" r="8" fill="#fff" stroke="#4A3A3A" strokeWidth="1.600"/>
+      <path d="M34 38h4" stroke="#4A3A3A" strokeWidth="1.600"/>
+      <circle cx="26" cy="39" r="2.400" fill="#4A3A3A"/>
+      <circle cx="46" cy="39" r="2.400" fill="#4A3A3A"/>
+      <path d="M31 50q5 4 10 0" stroke="#D94F6C" strokeWidth="1.800" strokeLinecap="round" fill="none"/>
+      <path d="M44 62l12-6 8 6-12 8z" fill="#8E7BEF"/>
     </svg>
   );
 }
@@ -5726,23 +5714,24 @@ function PregHormoneAllRecordsPage({open, onClose}){
   );
   return (
     <section
-      className={'review-cycle-detail is-fullscreen-detail review-mood-all-records-page' + (open ? ' is-open' : '')}
+      className={'review-cycle-detail is-fullscreen-detail pd-page is-hcg pd-all-page' + (open ? ' is-open' : '')}
       aria-hidden={!open}
-      aria-label="HCG与孕酮所有记录"
+      aria-label="hCG与孕酮所有记录"
     >
       <div className="review-detail-nav">
         <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
           <ReviewBackIcon/>
         </button>
         <span className="review-detail-title">所有记录</span>
+        <PregMascot/>
       </div>
-      <div className="review-detail-content review-mood-all-records-content pd-detail-content">
-        <div className="review-detail-card pd-all-card">
+      <div className="review-detail-content pd-all-content">
+        <div className="pd-all-card">
           <div className="pd-all-head" aria-hidden="true">
             <span>日期</span>
-            <span>HCG</span>
+            <span>hCG</span>
             <span>孕酮</span>
-            <i/>
+            <span>雌二醇</span>
           </div>
           <ul className="pd-all-list">
             {rows.map(row=>(
@@ -5750,7 +5739,7 @@ function PregHormoneAllRecordsPage({open, onClose}){
                 <span className="pd-all-date">2026/{row.date}</span>
                 {cell(row.hcg != null ? pregFmt(row.hcg) : null, 'mIU/mL')}
                 {cell(row.nmol != null ? row.nmol : (row.ng != null ? row.ng : null), row.nmol != null ? 'nmol/L' : 'ng/mL')}
-                <span className="pd-all-edit" aria-hidden="true"><PregEditIcon/></span>
+                {cell(PREG_E2[row.date] != null ? PREG_E2[row.date] : null, 'pmol/L')}
               </li>
             ))}
           </ul>
@@ -5778,22 +5767,29 @@ function PregHormoneDetailPage({open, initialTab='hcg', onClose}){
     if(scroller) scroller.scrollTop = 0;
   }, [tab]);
   const isHcg = tab === 'hcg';
-  const st = PREG_HORMONE_STYLE[tab];
-  const stats = pregHormoneStats(tab);
-  const pctText = (stats.pct < 0 ? '−' : '') + Math.abs(stats.pct).toFixed(1) + '%';
+  const copy = PREG_HORMONE_COPY[tab];
+  const date = sel[tab];
+  const hcg = PREG_HCG_DATA.find(d=>d.date === date);
+  const prog = PREG_PROG_DATA.find(d=>d.date === date);
+  const e2 = PREG_E2[date];
+  const sheet = [
+    {name:'人绒毛膜促性腺激素', code:'hCG', value:hcg ? pregFmt(hcg.v) : null, unit:'mIU/mL'},
+    {name:'孕酮', code:'P', value:prog ? (prog.nmol != null ? prog.nmol : prog.ng) : null, unit:prog ? (prog.nmol != null ? 'nmol/L' : 'ng/mL') : 'ng/mL'},
+    {name:'雌二醇', code:'E2', value:e2 != null ? e2 : null, unit:'pmol/L'},
+  ];
   return (
     <>
     <section
-      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      className={'review-cycle-detail is-fullscreen-detail pd-page ' + (isHcg ? 'is-hcg' : 'is-prog') + (open ? ' is-open' : '')}
       aria-hidden={!open}
-      aria-label={isHcg ? 'HCG详情' : '孕酮详情'}
+      aria-label={isHcg ? 'hCG详情' : '孕酮详情'}
     >
       <div className="review-detail-nav">
         <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
           <ReviewBackIcon/>
         </button>
         <div className="pd-nav-tabs" role="tablist" aria-label="孕期激素">
-          {[['hcg', 'HCG'], ['prog', '孕酮']].map(([key, label])=>(
+          {[['hcg', 'hCG'], ['prog', '孕酮']].map(([key, label])=>(
             <button
               key={key}
               type="button"
@@ -5809,33 +5805,35 @@ function PregHormoneDetailPage({open, initialTab='hcg', onClose}){
         </div>
         <button type="button" className="review-detail-all-records" onClick={()=>setAllOpen(true)}>所有记录</button>
       </div>
-      <div className="review-detail-content review-love-detail-content pd-detail-content" ref={contentRef}>
-        <div className="review-detail-section-stack">
-          <ReviewDetailSectionCard
-            iconClass={isHcg ? 'is-preg-hcg' : 'is-preg-prog'}
-            icon={isHcg ? <PregTubeIcon/> : <PregDropperIcon/>}
-            title={isHcg ? 'HCG趋势' : '孕酮趋势'}
-            subtitle={isHcg ? '11月10日至11月18日' : '11月10日至11月20日'}
-          >
-            <PregHormoneChart kind={tab} selected={sel[tab]} onSelect={date=>setSel(prev=>({...prev, [tab]:date}))}/>
-            <div className="review-mood-trend-foot">
-              <div className="review-mood-trend-insight-row review-weight-stat-row ov-strip-stats pd-stats" style={{'--pd-color':st.color}}>
-                <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
-                  <span className="review-mood-trend-record-card-title">检测次数</span>
-                  <p><b>{stats.count}</b><em>次</em></p>
-                </div>
-                <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
-                  <span className="review-mood-trend-record-card-title">最近检测间隔</span>
-                  <p><b>{stats.gap}</b><em>天</em></p>
-                </div>
-                <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
-                  <span className="review-mood-trend-record-card-title">{stats.changeLabel}</span>
-                  <p><b>{pctText}</b></p>
-                </div>
-              </div>
+      <div className="review-detail-content pd-page-content" ref={contentRef}>
+        <h2 className="pd-page-title">{copy.title}</h2>
+        <p className="pd-page-desc">{copy.desc}</p>
+        <PregHormoneBars kind={tab} selected={date} onSelect={d=>setSel(prev=>({...prev, [tab]:d}))}/>
+
+        <section className="pd-sheet" aria-label="检查单">
+          <header className="pd-sheet-head">
+            <span className="pd-sheet-icon"><PregSheetIcon/></span>
+            <b>检查单</b>
+          </header>
+          <div className="pd-sheet-body">
+            <div className="pd-sheet-row is-date">
+              <span className="pd-sheet-name">检查日期</span>
+              <b className="pd-sheet-date">{pregFullDate(date)}</b>
             </div>
-          </ReviewDetailSectionCard>
-        </div>
+            {sheet.map(item=>(
+              <div className="pd-sheet-row" key={item.code}>
+                <span className="pd-sheet-name">{item.name}<small>{item.code}</small></span>
+                {item.value != null
+                  ? (<><b className="pd-sheet-val">{item.value}</b><em className="pd-sheet-unit">{item.unit}</em></>)
+                  : <b className="pd-sheet-val is-empty">--</b>}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <PregReportRead/>
+
+        <p className="pd-disclaimer">以上分析结果仅供参考，具体指标以医院出具的化验单为准，有任何疑问请及时联系医生，并谨遵医嘱</p>
       </div>
     </section>
     <PregHormoneAllRecordsPage open={open && allOpen} onClose={()=>setAllOpen(false)}/>
@@ -5849,8 +5847,6 @@ const pregWDay = (y, m, d)=>Math.round(Date.UTC(y, m - 1, d) / PREG_W_DAY_MS);
 const PREG_W_START = pregWDay(2026, 6, 17); // 孕0周
 const PREG_W_TODAY = PREG_W_START + 168; // 2026/12/2 · 孕24周
 const PREG_W_BASE = 52.0; // 孕前体重 kg
-const PREG_W_COLOR = '#00CC99';
-const PREG_W_PRE_COLOR = 'rgba(0,0,0,0.3)';
 
 const PREG_W_RECORDS = [
   // 孕前（含更早的长期记录）
@@ -5864,45 +5860,52 @@ const PREG_W_RECORDS = [
     .map(([off, kg])=>({d:PREG_W_START + off, kg}))
 );
 
-const PREG_W_MODES = [
-  {key:'preg', label:'本次孕期'},
-  {key:'half', label:'近半年'},
-  {key:'year', label:'近1年'},
-  {key:'all', label:'全部'},
-];
-const PREG_W_SUBTITLE = {
-  preg:'本次孕期 · 孕24周',
-  half:'2026年6月2日－今天',
-  year:'2025年12月3日－今天',
-  all:'全部体重记录',
-};
-
 function pregWFullDate(d){
   const t = new Date(d * PREG_W_DAY_MS);
   return t.getUTCFullYear() + '年' + (t.getUTCMonth() + 1) + '月' + t.getUTCDate() + '日';
 }
-
-function pregWRange(mode){
-  if(mode === 'preg') return {from:PREG_W_START, to:PREG_W_START + 280};
-  if(mode === 'half') return {from:PREG_W_TODAY - 183, to:PREG_W_TODAY};
-  if(mode === 'year') return {from:PREG_W_TODAY - 364, to:PREG_W_TODAY};
-  return {from:PREG_W_RECORDS[0].d, to:PREG_W_TODAY};
+function pregWYmd(d){
+  const t = new Date(d * PREG_W_DAY_MS);
+  return t.getUTCFullYear() + '-' + (t.getUTCMonth() + 1) + '-' + t.getUTCDate();
 }
-
-function pregWVisible(mode){
-  const {from, to} = pregWRange(mode);
-  return PREG_W_RECORDS.filter(r=>r.d >= from && r.d <= Math.min(to, PREG_W_TODAY));
+function pregWSlash(d){
+  const t = new Date(d * PREG_W_DAY_MS);
+  return t.getUTCFullYear() + '/' + (t.getUTCMonth() + 1) + '/' + t.getUTCDate();
 }
+function pregWMd(d){
+  const t = new Date(d * PREG_W_DAY_MS);
+  return (t.getUTCMonth() + 1) + '/' + t.getUTCDate();
+}
+/** 孕周文案：孕2周 / 孕1周6天 */
+function pregWGest(d){
+  const days = d - PREG_W_START;
+  const w = Math.floor(days / 7);
+  const r = days % 7;
+  return {w, r, text:w + '周' + (r ? r + '天' : '')};
+}
+const pregWNum = v=>{
+  const t = Number(v.toFixed(2));
+  return Number.isInteger(t) ? t.toFixed(1) : String(t);
+};
 
-/** 建议范围（示意）：孕早期允许略降，之后每周约 0.39~0.51kg */
+/** 建议范围（示意）：整个孕期建议增重 8.0–14.0 公斤，孕早期允许略降 */
 function pregWBand(off){
   const w = Math.max(0, off) / 7;
-  const lo = w <= 13 ? -0.8 * w / 13 : -0.8 + 0.39 * (w - 13);
-  const hi = w <= 13 ? 2.2 * w / 13 : 2.2 + 0.51 * (w - 13);
+  const lo = w <= 13 ? -0.8 * w / 13 : -0.8 + 0.326 * (w - 13);
+  const hi = w <= 13 ? 2.2 * w / 13 : 2.2 + 0.437 * (w - 13);
   return {lo:PREG_W_BASE + lo, hi:PREG_W_BASE + hi};
 }
+const PREG_W_TIMES = ['08:30', '09:10', '07:50', '08:20', '08:45', '09:00', '08:15'];
+// 本次孕期的称重记录（含时间）
+const PREG_W_LOG = PREG_W_RECORDS.filter(r=>r.d >= PREG_W_START).map((r, i)=>({...r, time:PREG_W_TIMES[i] || '08:30'}));
+const PREG_W_STATUS_COLOR = {low:'#4f9bf5', ok:'#00cc99', high:'#ffa62b'};
+function pregWStatus(r){
+  const band = pregWBand(r.d - PREG_W_START);
+  return r.kg < band.lo - 1e-9 ? 'low' : (r.kg > band.hi + 1e-9 ? 'high' : 'ok');
+}
+const PREG_W_CHART_MODES = [['day', '日'], ['week', '孕周'], ['rec', '仅看有记录']];
 
-function PregWeightChart({mode, selected, onSelect}){
+function PregWeightCurve({mode, selected, onSelect}){
   const wrapRef = React.useRef(null);
   const [vw, setVw] = React.useState(0);
   React.useLayoutEffect(()=>{
@@ -5915,186 +5918,75 @@ function PregWeightChart({mode, selected, onSelect}){
     ro.observe(el);
     return ()=>ro.disconnect();
   }, []);
-
-  const START = PREG_W_START;
-  const TODAY = PREG_W_TODAY;
-  const isPreg = mode === 'preg';
-  const showDots = mode === 'preg' || mode === 'half';
-  const {from, to} = pregWRange(mode);
   const W = Math.max(vw, 280);
-  const xL = 36;
-  const x0 = xL + 12;
-  const x1 = W - 20;
-  const TOP = 64;
-  const PLOT_H = 190;
-  const H = TOP + PLOT_H + (isPreg ? 34 : 64);
-  const yMin = 48;
-  const yMax = isPreg ? 70 : 64;
-  const ticks = isPreg ? [48, 52, 56, 60, 64, 68] : [48, 52, 56, 60, 64];
-  const xOf = d=>x0 + (d - from) / (to - from) * (x1 - x0);
+  const xL = 40, xR = W - 12, pad = 22;
+  const TOP = 44, PLOT_H = 190, H = TOP + PLOT_H + 44;
+  const yMin = 48, yMax = 64;
+  const ticks = [48, 52, 56, 60, 64];
   const yOf = kg=>TOP + (yMax - kg) / (yMax - yMin) * PLOT_H;
-  const pts = pregWVisible(mode).map(r=>({...r, x:xOf(r.d), y:yOf(r.kg)}));
-  const pre = pts.filter(p=>p.d < START);
-  const preg = pts.filter(p=>p.d >= START);
-  const selPt = selected != null ? (pts.find(p=>p.d === selected) || null) : null;
+  const n = PREG_W_LOG.length;
+  const span = xR - xL - 2 * pad;
+  const pts = PREG_W_LOG.map((r, i)=>({
+    ...r,
+    x:mode === 'rec' ? xL + pad + i * span / (n - 1) : xL + pad + (r.d - PREG_W_START) / (PREG_W_TODAY - PREG_W_START) * span,
+    y:yOf(r.kg),
+    st:pregWStatus(r),
+  }));
   const handleClick = e=>{
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    if(y < TOP - 8 || y > TOP + PLOT_H + 8){ onSelect(null); return; }
     let best = null;
     let bd = Infinity;
     pts.forEach(p=>{ const dx = Math.abs(p.x - x); if(dx < bd){ bd = dx; best = p; } });
-    if(best && bd <= (showDots ? 18 : 40)) onSelect(best.d === selected ? null : best.d);
-    else onSelect(null);
+    if(best && bd <= 36) onSelect(best.d);
   };
-  const bx = xOf(START);
-  const pathOf = list=>list.map(p=>p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
-
-  const bandEnd = isPreg ? 280 : TODAY - START;
-  const offs = [];
-  for(let o = 0; o <= bandEnd; o += 7) offs.push(o);
-  if(offs[offs.length - 1] !== bandEnd) offs.push(bandEnd);
-  const band = offs.map(o=>({x:xOf(START + o), ...pregWBand(o)}));
-  const hiLine = band.map(b=>b.x.toFixed(1) + ',' + yOf(b.hi).toFixed(1)).join(' ');
-  const loLine = band.map(b=>b.x.toFixed(1) + ',' + yOf(b.lo).toFixed(1)).join(' ');
-  const bandPath = hiLine + ' ' + band.slice().reverse().map(b=>b.x.toFixed(1) + ',' + yOf(b.lo).toFixed(1)).join(' ');
-
-  const xLabels = [];
-  if(isPreg){
-    [0, 10, 20, 30, 40].forEach(w=>xLabels.push({key:'w' + w, x:xOf(START + w * 7), text:w + '周'}));
-  } else if(mode === 'half'){
-    for(let m = 6; m <= 12; m++) xLabels.push({key:'m' + m, x:xOf(pregWDay(2026, m, 2)), text:m + '/2'});
-  } else if(mode === 'year'){
-    xLabels.push({key:'y0', x:xOf(from), text:'25年12月'});
-    [2, 4, 6, 8, 10, 12].forEach(m=>xLabels.push({key:'m' + m, x:xOf(pregWDay(2026, m, 1)), text:m + '月'}));
-  } else {
-    [2024, 2025, 2026].forEach(y=>xLabels.push({key:'y' + y, x:xOf(pregWDay(y, 1, 1)), text:y + '年'}));
-    xLabels.push({key:'today', x:xOf(TODAY), text:'今天'});
-  }
-  const labelAnchor = l=>{
-    const half = l.text.length * 6.5;
-    if(l.x - half < 2) return {x:Math.max(2, l.x - 4), anchor:'start'};
-    if(l.x + half > W - 2) return {x:W - 2, anchor:'end'};
-    return {x:l.x, anchor:'middle'};
-  };
-  const labelY = TOP + PLOT_H + 22;
-
   return (
-    <div className="pw-chart" ref={wrapRef}>
-      <svg width={W} height={H} viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label="孕期体重趋势，含孕前体重" onClick={handleClick} style={{cursor:'pointer'}}>
-        {!isPreg ? <rect x={xL} y={TOP} width={Math.max(0, bx - xL)} height={PLOT_H} fill="rgba(0,0,0,0.04)"/> : null}
+    <div className="pw2-chart" ref={wrapRef}>
+      <svg width={W} height={H} viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label="孕期体重曲线" onClick={handleClick} style={{cursor:'pointer'}}>
         {ticks.map(t=>(
           <g key={t}>
-            <line x1={xL} x2={W - 4} y1={yOf(t)} y2={yOf(t)} stroke="rgba(0,0,0,0.1)" strokeWidth="1" strokeDasharray="4 4"/>
-            <text className="pw-y" x={xL - 8} y={yOf(t) + 4} textAnchor="end">{t}</text>
+            <line x1={xL} x2={xR} y1={yOf(t)} y2={yOf(t)} stroke="rgba(0,0,0,0.08)" strokeWidth="1" strokeDasharray="4 4"/>
+            <text className="pw2-y" x={xL - 8} y={yOf(t) + 4} textAnchor="end">{t}</text>
           </g>
         ))}
-        <polygon points={bandPath} fill="rgba(0,204,153,0.12)"/>
-        {!isPreg ? (
-          <>
-            <line x1={bx} x2={bx} y1={TOP - 4} y2={TOP + PLOT_H} stroke="rgba(0,0,0,0.3)" strokeWidth="1.5" strokeDasharray="4 4"/>
-            <text className="pw-zone is-green" x={bx} y={TOP - 10} textAnchor="middle">孕0周</text>
-          </>
-        ) : null}
-        {pre.length ? <polyline points={pathOf(pre.concat(preg.slice(0, 1)))} fill="none" stroke={PREG_W_PRE_COLOR} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/> : null}
-        <polyline points={pathOf(preg)} fill="none" stroke={PREG_W_COLOR} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-        {selPt ? <line x1={selPt.x} x2={selPt.x} y1="46" y2={selPt.y - 8} stroke="rgba(0,0,0,0.4)" strokeWidth="1"/> : null}
+        {pts.map(p=>(
+          <line key={'v' + p.d} x1={p.x} x2={p.x} y1={TOP} y2={TOP + PLOT_H} stroke="rgba(0,0,0,0.06)" strokeWidth="1" strokeDasharray="4 4"/>
+        ))}
+        <polyline points={pts.map(p=>p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ')} fill="none" stroke="#00cc99" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
         {pts.map(p=>{
-          const isPre = p.d < START;
-          const isSel = selPt && p.d === selPt.d;
-          if(!showDots && !isSel) return null;
-          return isPre && !isSel
-            ? <circle key={p.d} cx={p.x} cy={p.y} r="4" fill={PREG_W_PRE_COLOR}/>
-            : <circle key={p.d} cx={p.x} cy={p.y} r={isSel ? 6.5 : 5} fill="#fff" stroke={isPre ? PREG_W_PRE_COLOR : PREG_W_COLOR} strokeWidth={isSel ? 3.5 : 3}/>;
+          const isSel = selected === p.d;
+          return (
+            <g key={p.d}>
+              <circle cx={p.x} cy={p.y} r={isSel ? 7 : 5} fill="#fff" stroke={PREG_W_STATUS_COLOR[p.st]} strokeWidth={isSel ? 4 : 2.5}/>
+              {isSel
+                ? <text className="pw2-val is-sel" x={p.x} y={p.y - 16} textAnchor="middle">{pregWNum(p.kg)}<tspan className="pw2-unit" dx="2">公斤</tspan></text>
+                : <text className="pw2-val" x={p.x} y={p.y - 12} textAnchor="middle">{pregWNum(p.kg)}</text>}
+            </g>
+          );
         })}
-        {xLabels.map(l=>{
-          const a = labelAnchor(l);
-          return <text key={l.key} className="pw-x" x={a.x} y={labelY} textAnchor={a.anchor}>{l.text}</text>;
+        {pts.map(p=>{
+          const g = pregWGest(p.d);
+          const first = mode === 'week' ? g.w + '周' : pregWMd(p.d);
+          const second = mode === 'week' ? null : g.text;
+          return (
+            <g key={'x' + p.d}>
+              <text className={'pw2-x' + (selected === p.d ? ' is-sel' : '')} x={p.x} y={TOP + PLOT_H + 20} textAnchor="middle">{first}</text>
+              {second ? <text className="pw2-x is-sub" x={p.x} y={TOP + PLOT_H + 36} textAnchor="middle">{second}</text> : null}
+            </g>
+          );
         })}
-        {!isPreg ? (
-          <>
-            <text className="pw-zone" x={(xL + bx) / 2} y={labelY + 30} textAnchor="middle">孕前</text>
-            <text className="pw-zone is-green" x={(bx + x1) / 2} y={labelY + 30} textAnchor="middle">孕期</text>
-          </>
-        ) : null}
       </svg>
-      {selPt ? (
-        <div className="pw-tip" role="status" style={{left:Math.min(Math.max(selPt.x, 72), W - 72)}}>
-          <b>{selPt.kg.toFixed(1)}<i>公斤</i></b>
-          <span>{pregWFullDate(selPt.d)} · {selPt.d < START ? '孕前' : '孕' + Math.floor((selPt.d - START) / 7) + '周'}</span>
-        </div>
-      ) : null}
-      <div className="pw-legend">
-        {!isPreg ? <span><i className="is-dot is-pre"/>孕前体重</span> : null}
-        <span><i className="is-dot"/>孕期体重</span>
-        <span><i className="is-band"/>建议范围</span>
+      <div className="pw2-legend">
+        <span><i style={{background:PREG_W_STATUS_COLOR.low}}/>偏低</span>
+        <span><i style={{background:PREG_W_STATUS_COLOR.ok}}/>正常</span>
+        <span><i style={{background:PREG_W_STATUS_COLOR.high}}/>偏高</span>
       </div>
-    </div>
-  );
-}
-
-// 每周体重（与趋势图中每 4 周的记录点对齐）
-const PREG_W_WEEKLY = [52.0, 51.8, 51.6, 51.9, 52.4, 52.5, 52.6, 52.7, 52.8, 53.0, 53.1, 53.3, 53.4, 53.7, 54.0, 54.2, 54.4, 54.7, 55.0, 55.4, 55.7, 56.5, 57.3, 57.8, 58.2];
-
-function pregWSlashDate(d){
-  const t = new Date(d * PREG_W_DAY_MS);
-  return t.getUTCFullYear() + '/' + (t.getUTCMonth() + 1) + '/' + t.getUTCDate();
-}
-
-function PregWeightTable(){
-  const cur = PREG_W_WEEKLY.length - 1;
-  const rows = [];
-  for(let w = 25; w >= 0; w--){
-    const band = pregWBand(w * 7);
-    const kg = PREG_W_WEEKLY[w] != null ? PREG_W_WEEKLY[w] : null;
-    const prev = w > 0 ? PREG_W_WEEKLY[w - 1] : null;
-    rows.push({
-      w,
-      kg,
-      diff:kg != null && prev != null ? Math.round((kg - prev) * 10) / 10 : null,
-      lo:band.lo,
-      hi:band.hi,
-      date:pregWSlashDate(PREG_W_START + w * 7),
-    });
-  }
-  const diffText = v=>(v > 0 ? '+' : (v < 0 ? '−' : '')) + Math.abs(v).toFixed(1);
-  return (
-    <div className="pw-table" role="table" aria-label="孕期体重增长表">
-      <div className="pw-tr is-head" role="row">
-        <span>孕周</span>
-        <span>我的体重</span>
-        <span>比上周</span>
-        <span>建议范围</span>
-      </div>
-      {rows.map(r=>{
-        const flag = r.kg == null ? '' : (r.kg < r.lo ? ' is-low' : (r.kg > r.hi ? ' is-high' : ''));
-        return (
-          <div key={r.w} className={'pw-tr' + (r.w === cur ? ' is-current' : '') + (r.kg == null ? ' is-future' : '')} role="row">
-            <div className="pw-td is-week">
-              <b>{r.w}周</b>
-              {r.kg != null ? <span>{r.date}</span> : null}
-            </div>
-            <div className="pw-td is-kg">
-              {r.kg != null ? <b className={flag.trim()}>
-                  {r.kg.toFixed(1)}
-                  {flag ? (
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      {flag === ' is-low' ? <path d="M12 4v15M6 13l6 6 6-6"/> : <path d="M12 20V5M6 11l6-6 6 6"/>}
-                    </svg>
-                  ) : null}
-                </b> : null}
-            </div>
-            <div className="pw-td">{r.kg == null ? '' : (r.diff == null ? '-' : diffText(r.diff))}</div>
-            <div className="pw-td is-range">{r.lo.toFixed(1)}–{r.hi.toFixed(1)}</div>
-          </div>
-        );
-      })}
     </div>
   );
 }
 
 function PregWeightAllRecordsPage({open, onClose}){
+  const rows = PREG_W_LOG.slice().reverse();
   return (
     <section
       className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
@@ -6107,9 +5999,86 @@ function PregWeightAllRecordsPage({open, onClose}){
         </button>
         <span className="review-detail-title">所有记录</span>
       </div>
-      <div className="review-detail-content review-mood-detail-content">
-        <div className="review-detail-section-stack">
-          <div className="pw-plain-table"><PregWeightTable/></div>
+      <div className="review-detail-content pw2-all-content">
+        <div className="pw2-all-head" aria-hidden="true">
+          <span>日期</span>
+          <span>体重(公斤)</span>
+          <span>BMI指数</span>
+        </div>
+        <ul className="pw2-all-list">
+          {rows.map(r=>(
+            <li key={r.d} className="pw2-all-row">
+              <span className="pw2-all-date">
+                <span>孕{pregWGest(r.d).text}</span>
+                <span>{pregWYmd(r.d)}</span>
+                <span>{r.time}</span>
+              </span>
+              <b>{r.kg.toFixed(2)}</b>
+              <span className="pw2-all-bmi">--</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function PregWeightGrowthPage({open, onClose}){
+  const rows = [];
+  for(let w = 0; w <= 40; w++){
+    const rec = PREG_W_LOG.find(r=>pregWGest(r.d).w === w && pregWGest(r.d).r === 0);
+    const band = pregWBand(w * 7);
+    const prevRec = rec ? PREG_W_LOG[PREG_W_LOG.indexOf(rec) - 1] : null;
+    rows.push({
+      w,
+      rec,
+      diff:rec && prevRec ? Math.round((rec.kg - prevRec.kg) * 10) / 10 : null,
+      st:rec ? pregWStatus(rec) : null,
+      range:pregWNum(band.lo) + '-' + pregWNum(band.hi),
+    });
+  }
+  const total = pregWBand(280);
+  const gain = (total.lo - PREG_W_BASE).toFixed(1) + '-' + (total.hi - PREG_W_BASE).toFixed(1);
+  const diffText = v=>(v > 0 ? '+' : (v < 0 ? '-' : '')) + Math.abs(v).toFixed(1);
+  return (
+    <section
+      className={'review-cycle-detail is-fullscreen-detail pd-page is-prog' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label="孕期体重增长表"
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <span className="review-detail-title">孕期体重增长表</span>
+      </div>
+      <div className="review-detail-content pw2-growth-content">
+        <div className="pw2-mascot-row">
+          <PregMascot className="pw2-mascot"/>
+          <div className="pw2-bubble">
+            <p>你的身高 160.0 厘米，孕前体重 {PREG_W_BASE.toFixed(1)} 公斤</p>
+            <p>整个孕期建议增重 <b>{gain}</b> 公斤</p>
+          </div>
+        </div>
+        <div className="pw2-table" role="table" aria-label="孕期体重增长表">
+          <div className="pw2-tr is-head" role="row">
+            <span>孕周</span>
+            <span>我的体重<br/>(公斤)</span>
+            <span>比上周<br/>(公斤)</span>
+            <span>建议体重范围<br/>(公斤)</span>
+          </div>
+          {rows.map(r=>(
+            <div className="pw2-tr" role="row" key={r.w}>
+              <span className="pw2-td-week"><b>{r.w}周</b>{r.rec ? <em>{pregWSlash(r.rec.d)}</em> : null}</span>
+              <span className={'pw2-td-kg' + (r.st ? ' is-' + r.st : '')}>
+                {r.rec ? (<>{r.rec.kg.toFixed(1)}{r.st && r.st !== 'ok' ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">{r.st === 'low' ? <path d="M12 4v15M6 13l6 6 6-6"/> : <path d="M12 20V5M6 11l6-6 6 6"/>}</svg>
+                ) : null}</>) : null}
+              </span>
+              <span>{r.rec ? (r.diff == null ? '-' : diffText(r.diff)) : ''}</span>
+              <span className="pw2-td-range">{r.range}</span>
+            </div>
+          ))}
         </div>
       </div>
     </section>
@@ -6117,35 +6086,25 @@ function PregWeightAllRecordsPage({open, onClose}){
 }
 
 function PregWeightDetailPage({open, onClose}){
-  const [mode, setMode] = React.useState('preg');
-  const [sel, setSel] = React.useState(null);
+  const [mode, setMode] = React.useState('rec');
+  const [sel, setSel] = React.useState(PREG_W_LOG[PREG_W_LOG.length - 1].d);
   const [allOpen, setAllOpen] = React.useState(false);
+  const [growthOpen, setGrowthOpen] = React.useState(false);
   React.useEffect(()=>{
     if(open){
-      setMode('preg');
-      setSel(null);
+      setMode('rec');
+      setSel(PREG_W_LOG[PREG_W_LOG.length - 1].d);
     } else {
       setAllOpen(false);
+      setGrowthOpen(false);
     }
   }, [open]);
-  const visible = pregWVisible(mode);
-  const signed = v=>(v < 0 ? '−' : '+') + Math.abs(v).toFixed(1);
-  const lastKg = PREG_W_RECORDS[PREG_W_RECORDS.length - 1].kg;
-  const stats = mode === 'preg'
-    ? [
-        {label:'孕前体重', value:PREG_W_BASE.toFixed(1), unit:'公斤'},
-        {label:'累计增重', value:signed(lastKg - PREG_W_BASE), unit:'公斤'},
-        {label:'体重评价', value:'适宜', unit:''},
-      ]
-    : [
-        {label:'最高体重', value:Math.max(...visible.map(r=>r.kg)).toFixed(1), unit:'公斤'},
-        {label:'最低体重', value:Math.min(...visible.map(r=>r.kg)).toFixed(1), unit:'公斤'},
-        {label:'体重变化', value:signed(visible[visible.length - 1].kg - visible[0].kg), unit:'公斤'},
-      ];
+  const cur = pregWGest(PREG_W_TODAY).w;
+  const band = pregWBand(PREG_W_TODAY - PREG_W_START);
   return (
     <>
     <section
-      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      className={'review-cycle-detail is-fullscreen-detail pd-page is-prog' + (open ? ' is-open' : '')}
       aria-hidden={!open}
       aria-label="孕期体重详情"
     >
@@ -6156,53 +6115,38 @@ function PregWeightDetailPage({open, onClose}){
         <span className="review-detail-title">孕期体重</span>
         <button type="button" className="review-detail-all-records" onClick={()=>setAllOpen(true)}>所有记录</button>
       </div>
-      <div className="review-detail-content review-mood-detail-content">
-        <div className="review-mood-detail-top">
-          <div className="review-segment pw-tabs" role="tablist" aria-label="时间范围">
-            {PREG_W_MODES.map(item=>(
-              <button
-                key={item.key}
-                type="button"
-                role="tab"
-                className={mode === item.key ? 'is-active' : ''}
-                aria-selected={mode === item.key}
-                onClick={()=>{ setMode(item.key); setSel(null); }}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+      <div className="review-detail-content pd-page-content">
+        <div className="pw2-today">
+          <b>今日体重</b>
+          <span>未记录</span>
         </div>
-        <div className="review-detail-section-stack">
-          <ReviewDetailSectionCard
-            iconClass="is-weight"
-            icon={<ReviewTrendLineIcon/>}
-            title="体重趋势"
-            subtitle={PREG_W_SUBTITLE[mode]}
-          >
-            <PregWeightChart mode={mode} selected={sel} onSelect={setSel}/>
-            <div className="pw-stats">
-              {stats.map(s=>(
-                <div key={s.label}>
-                  <span>{s.label}</span>
-                  <p><b>{s.value}</b>{s.unit ? <em>{s.unit}</em> : null}</p>
-                </div>
+        <section className="pd-card pw2-range-card" aria-label="建议范围">
+          <div>
+            <p>孕{cur}周建议范围：{band.lo.toFixed(2)}-{band.hi.toFixed(2)}公斤</p>
+            <p>孕前体重：{PREG_W_BASE.toFixed(1)}公斤</p>
+          </div>
+          <button type="button" className="pw2-growth-btn" onClick={()=>setGrowthOpen(true)}>我的增长表</button>
+        </section>
+        <section className="pd-card" aria-label="体重曲线">
+          <div className="pw2-curve-head">
+            <h3 className="pd-card-title">体重曲线</h3>
+            <div className="pw2-seg" role="tablist" aria-label="横轴">
+              {PREG_W_CHART_MODES.map(([key, label])=>(
+                <button key={key} type="button" role="tab" className={mode === key ? 'is-active' : ''} aria-selected={mode === key} onClick={()=>setMode(key)}>{label}</button>
               ))}
             </div>
-          </ReviewDetailSectionCard>
-          {mode === 'preg' ? (
-            <ReviewDetailSectionCard
-              iconClass="is-weight"
-              icon={<PregScaleIcon/>}
-              title="孕期体重增长表"
-            >
-              <PregWeightTable/>
-            </ReviewDetailSectionCard>
-          ) : null}
-        </div>
+          </div>
+          <PregWeightCurve mode={mode} selected={sel} onSelect={setSel}/>
+        </section>
+        <section className="pd-card" aria-label="体重管理建议">
+          <h3 className="pd-card-title">体重管理建议</h3>
+          <p className="pw2-advice">孕{cur}周时宝宝正在稳步发育，你的体重处于建议范围内。继续保持规律饮食、适量活动和充足睡眠，固定在每天同一时间称重并记录，更容易看清整体的变化趋势哦。</p>
+        </section>
+        <p className="pd-disclaimer is-left">建议体重范围参考来源：中国营养学会《中国妇女妊娠期体重监测与评价》(T/CNSS 009-2021)</p>
       </div>
     </section>
     <PregWeightAllRecordsPage open={open && allOpen} onClose={()=>setAllOpen(false)}/>
+    <PregWeightGrowthPage open={open && growthOpen} onClose={()=>setGrowthOpen(false)}/>
     </>
   );
 }
@@ -6219,10 +6163,6 @@ const PG_SLOTS = [
   {key:'晚餐后', short:'晚后', base:6.6},
   {key:'睡前', short:'睡前', base:5.6},
 ];
-const PG_TABS = [['7d', '近7天'], ['30d', '近30天'], ['half', '近半年'], ['all', '全部']];
-const PG_DAY0 = pregWDay(2026, 11, 3);
-const PG_HALF0 = pregWDay(2026, 6, 3);
-const PG_DAILY_OFFS = Array.from({length:23}, (_, i)=>Math.round(i * 29 / 22));
 
 /* 近7天明细（示例数据）：空腹 / 早餐餐后2小时 / 午餐前后 / 晚餐前后 */
 const PG_WEEK_DAYS = [
@@ -6274,80 +6214,6 @@ function pgRand(n){
 function pgJit(base, n, amp){
   return Math.round((base + (pgRand(n) - 0.5) * amp) * 10) / 10;
 }
-function pgSlotIdx(slot){ return PG_SLOTS.findIndex(s=>s.key === slot); }
-function pgBase(slot){ return PG_SLOTS[pgSlotIdx(slot)].base; }
-function pgMean(vals){
-  return Math.round(vals.reduce((s, v)=>s + v, 0) / vals.length * 10) / 10;
-}
-function pgMD(d){
-  const t = new Date(d * PREG_W_DAY_MS);
-  return (t.getUTCMonth() + 1) + '/' + t.getUTCDate();
-}
-function pgMonth(d){
-  return new Date(d * PREG_W_DAY_MS).getUTCMonth() + 1;
-}
-
-/** 每周数据（示例）：每周测量天数 days、测量次数 times、周平均 v */
-function pgWeekly(slot, weeks){
-  const si = pgSlotIdx(slot);
-  const base = pgBase(slot);
-  return Array.from({length:weeks}, (_, w)=>{
-    const days = 3 + Math.floor(pgRand(w * 7 + si * 3 + 1) * 4);
-    const times = days + Math.floor(pgRand(w * 13 + si * 5 + 2) * 3);
-    return {w, days, times, v:pgJit(base, w + si * 50, 0.8)};
-  });
-}
-
-function pgSeries(mode, slot){
-  const si = pgSlotIdx(slot);
-  if(mode === '30d'){
-    const base = pgBase(slot);
-    const pts = PG_DAILY_OFFS.map((off, i)=>({
-      f: off / 29,
-      v: (slot === '午餐后' && i === PG_DAILY_OFFS.length - 1) ? 5.9 : pgJit(base, i + si * 100, 1.0),
-      tip: pregWFullDate(PG_DAY0 + off),
-    }));
-    const labels = [0, 5, 10, 15, 20, 29].map(off=>({key:'d' + off, f: off / 29, text: pgMD(PG_DAY0 + off)}));
-    const count = pts.length;
-    return {pts, labels, stats:{count, days:count, avg:pgMean(pts.map(p=>p.v))}};
-  }
-  if(mode === 'half'){
-    const N = 27;
-    const wk = pgWeekly(slot, N);
-    const pts = wk.map(x=>({f: x.w / (N - 1), v: x.v, tip: pregWFullDate(PG_HALF0 + 7 * x.w) + ' 周平均'}));
-    const labels = [];
-    let last = -1;
-    wk.forEach(x=>{
-      const m = pgMonth(PG_HALF0 + 7 * x.w);
-      if(m !== last){
-        last = m;
-        labels.push({key:'m' + m, f: x.w / (N - 1), text: m + '月'});
-      }
-    });
-    return {
-      pts, labels,
-      stats:{
-        count: wk.reduce((s, x)=>s + x.times, 0),
-        days: wk.reduce((s, x)=>s + x.days, 0),
-        avg: pgMean(wk.map(x=>x.v)),
-      },
-    };
-  }
-  // 全部：本次孕期，孕0周起
-  const N = 25;
-  const wk = pgWeekly(slot, N);
-  const pts = wk.map(x=>({f: x.w / (N - 1), v: x.v, tip: '孕' + x.w + '周 平均'}));
-  const labels = [0, 6, 12, 18, 24].map(w=>({key:'g' + w, f: w / (N - 1), text: w === 0 ? '孕0周' : w + '周'}));
-  return {
-    pts, labels,
-    stats:{
-      count: wk.reduce((s, x)=>s + x.times, 0),
-      days: wk.reduce((s, x)=>s + x.days, 0),
-      avg: pgMean(wk.map(x=>x.v)),
-    },
-  };
-}
-
 function usePgWidth(){
   const ref = React.useRef(null);
   const [vw, setVw] = React.useState(0);
@@ -6364,76 +6230,6 @@ function usePgWidth(){
   return [ref, vw];
 }
 
-/** 近30天 / 近半年 / 全部：单条折线，点击点位出现气泡 */
-function PgTrendChart({series, sel, onSelect}){
-  const [wrapRef, vw] = usePgWidth();
-  const W = Math.max(vw, 280);
-  const xL = 36;
-  const x0 = xL + 12;
-  const x1 = W - 20;
-  const TOP = 64;
-  const PLOT_H = PG_PLOT_H;
-  const H = TOP + PLOT_H + 44;
-  /* 纵轴按数据自适应：必须包含标准范围底带，再向数据两侧留出余量，让点之间拉开 */
-  const dMin = Math.min(...series.pts.map(p=>p.v));
-  const dMax = Math.max(...series.pts.map(p=>p.v));
-  const yLo = Math.floor(Math.min(PG_NORM.lo, dMin) - 0.5);
-  const yHi = Math.ceil(Math.max(PG_NORM.hi, dMax) + 0.5);
-  const ticks = [];
-  for(let t = yLo; t <= yHi; t += 2) ticks.push(t);
-  const yOf = v=>TOP + (yHi - v) / (yHi - yLo) * PLOT_H;
-  const xOf = f=>x0 + f * (x1 - x0);
-  const pts = series.pts.map(p=>({...p, x:xOf(p.f), y:yOf(p.v)}));
-  const selPt = sel != null ? pts[sel] : null;
-  const handleClick = e=>{
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    let bi = -1;
-    let bd = Infinity;
-    pts.forEach((p, i)=>{
-      const dx = Math.abs(p.x - x);
-      if(dx < bd){ bd = dx; bi = i; }
-    });
-    if(bi >= 0 && bd <= 14) onSelect(bi === sel ? null : bi);
-    else onSelect(null);
-  };
-  const tipLeft = selPt ? Math.min(Math.max(selPt.x, 64), W - 64) : 0;
-  return (
-    <div className="pw-chart pg-chart" ref={wrapRef}>
-      <svg width={W} height={H} viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label="血糖趋势" onClick={handleClick} style={{cursor:'pointer'}}>
-        <rect x={xL} width={W - 4 - xL} y={yOf(PG_NORM.hi)} height={yOf(PG_NORM.lo) - yOf(PG_NORM.hi)} fill="rgba(20,207,207,0.12)"/>
-        {ticks.map(t=>(
-          <g key={t}>
-            <line x1={xL} x2={W - 4} y1={yOf(t)} y2={yOf(t)} stroke="rgba(0,0,0,0.1)" strokeWidth="1" strokeDasharray="4 4"/>
-            <text className="pw-y" x={xL - 8} y={yOf(t) + 4} textAnchor="end">{t}</text>
-          </g>
-        ))}
-        {selPt ? <line x1={selPt.x} x2={selPt.x} y1={TOP - 16} y2={selPt.y - 8} stroke="rgba(0,0,0,0.4)" strokeWidth="1"/> : null}
-        <polyline points={pts.map(p=>p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ')} fill="none" stroke={PG_COLOR} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-        {pts.map((p, i)=>{
-          const isSel = i === sel;
-          return (
-            <g key={i}>
-              <circle cx={p.x} cy={p.y} r="14" fill="transparent"/>
-              <circle cx={p.x} cy={p.y} r={isSel ? 4 : 2.5} fill="#fff" stroke={PG_COLOR} strokeWidth={isSel ? 2.5 : 1.5}/>
-            </g>
-          );
-        })}
-        {series.labels.map(l=>(
-          <text key={l.key} className="pw-x" x={xOf(l.f)} y={TOP + PLOT_H + 22} textAnchor="middle">{l.text}</text>
-        ))}
-      </svg>
-      {selPt ? (
-        <div className="pw-tip" role="status" style={{left:tipLeft}}>
-          <b>{selPt.v.toFixed(1)}<i>mmol/L</i></b>
-          <span>{selPt.tip}</span>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/* 血糖趋势图纵轴：1–9，标准范围 3.3–6.7 mmol/L（浅青色底带） */
 const PG_Y_MIN = 1;
 const PG_Y_MAX = 9;
 const PG_TICKS = [1, 3, 5, 7, 9];
@@ -6550,67 +6346,160 @@ function pgGiSplit(foods){
   };
 }
 
-function pgRow(label, value, sub, foods, sport){
-  const gi = foods ? pgGiSplit(foods) : null;
-  return (
-    <div className="pg-tr" role="row" key={label}>
-      <span className="pg-meal">{label}</span>
-      <span className="pg-cell">{value != null ? (<><b>{value}</b>{sub ? <em>{sub}</em> : null}</>) : '--'}</span>
-      <span className="pg-cell pg-gi">{gi ? (
-        <>
-          {gi.low.length ? <span className="pg-gi-line is-low"><i>低GI</i>{gi.low.join('、')}</span> : null}
-          {gi.high.length ? <span className="pg-gi-line is-high"><i>高GI</i>{gi.high.join('、')}</span> : null}
-        </>
-      ) : null}</span>
-      <span className="pg-cell">{sport ? (<><span>{sport.name}</span><em>{sport.min}分钟</em></>) : '--'}</span>
-    </div>
-  );
+/* 近7天日期：index 0 为 12-2（孕24周） */
+const PG_LOW = 3.3;
+const PG_TODAY_DAY = pregWDay(2026, 12, 2);
+function pgDateStr(i){
+  const t = new Date((PG_TODAY_DAY - i) * PREG_W_DAY_MS);
+  return (t.getUTCMonth() + 1) + '-' + t.getUTCDate();
 }
+const PG_FOOD_POOL = [
+  ['鸡蛋', '牛奶', '全麦面包'], ['燕麦', '牛奶'], ['白面包', '鸡蛋'], ['白米饭', '鸡肉', '西兰花'],
+  ['牛肉', '菠菜', '豆腐'], ['白面条', '鸡蛋', '西红柿'], ['小米粥', '南瓜'], ['鱼', '生菜', '黄瓜'],
+  ['土豆', '胡萝卜', '鸡肉'], ['酸奶', '苹果'], ['玉米', '鸡蛋', '菠菜'], ['豆腐', '青菜', '糙米饭'],
+];
+const PG_SPORT_POOL = [{name:'散步', min:20}, {name:'散步', min:30}, {name:'瑜伽', min:20}, {name:'散步', min:15}];
+function pgGenDay(i){
+  const r = k=>pgRand(i * 17 + k);
+  const food = k=>PG_FOOD_POOL[Math.floor(r(k) * PG_FOOD_POOL.length)];
+  const sport = k=>(r(k) > 0.62 ? PG_SPORT_POOL[Math.floor(r(k + 50) * PG_SPORT_POOL.length)] : null);
+  const meal = (k, hasPre)=>({pre:pgJit(5.0, i * 9 + k, 0.8), post:pgJit(6.5, i * 9 + k + 1, 1.2), foods:food(k), sport:sport(k + 3)});
+  return {
+    title:'d' + i,
+    fast:r(1) > 0.08 ? pgJit(4.8, i * 9, 0.8) : null,
+    bf:r(2) > 0.12 ? {v:pgJit(6.5, i * 9 + 2, 1.2), foods:food(2), sport:null} : null,
+    lunch:r(3) > 0.15 ? meal(3) : null,
+    dinner:r(4) > 0.35 ? meal(4) : null,
+  };
+}
+/** 全部记录：孕16周起至今（57天），近7天沿用示例明细 */
+const PG_ALL_N = 57;
+const PG_ALL_DAYS = Array.from({length:PG_ALL_N}, (_, i)=>(i < 7 ? PG_WEEK_DAYS[i] : pgGenDay(i)));
 
-function PgMealTable(){
+function pgDayTitle(i){
+  if(i < 7) return PG_WEEK_DAYS[i].title;
+  const t = new Date((PG_TODAY_DAY - i) * PREG_W_DAY_MS);
+  return (t.getUTCMonth() + 1) + '月' + t.getUTCDate() + '日';
+}
+function pgDayWeek(i){ return Math.floor((PG_TODAY_DAY - i - PREG_W_START) / 7); }
+/** 偏低 / 偏高（空腹、餐前 > 5.3，餐后 > 7.0） / 正常 */
+function pgState(v, lim){ return v < PG_LOW ? 'low' : (v > lim ? 'high' : 'ok'); }
+
+/* 血糖表：日期 × 时段，按孕周分组 */
+function PgGlucoseTable({n=7}){
+  const fmt = v=>(v != null ? v.toFixed(1) : '');
+  const lims = [5.3, 5.3, 7.0, 5.3, 7.0, 5.3, 7.0, 5.3];
+  const groups = [];
+  PG_ALL_DAYS.slice(0, n).forEach((d, i)=>{
+    const w = pgDayWeek(i);
+    if(!groups.length || groups[groups.length - 1].w !== w) groups.push({w, days:[]});
+    groups[groups.length - 1].days.push(i);
+  });
   return (
-    <div className="pg-table" role="table" aria-label="血糖与饮食运动">
-      <div className="pg-tr is-head" role="row">
-        <span>时段</span>
-        <span>血糖(mmol/L)</span>
-        <span>升糖</span>
-        <span>运动</span>
+    <div className="pg2-sheet" role="table" aria-label="血糖表">
+      <div className="pg2-sheet-row is-head" role="row">
+        <span>日期</span>
+        {PG_SLOTS.map(sl=>(<span key={sl.key}>{sl.short}</span>))}
       </div>
-      {PG_WEEK_DAYS.map(d=>(
-        <React.Fragment key={d.title}>
-          <div className="pg-group" role="row">{d.title}</div>
-          {pgRow('空腹', d.fast != null ? d.fast.toFixed(1) : null, null, null, null)}
-          {pgRow('早餐', d.bf ? d.bf.v.toFixed(1) : null, d.bf ? '餐后2小时' : null, d.bf ? d.bf.foods : null, d.bf ? d.bf.sport : null)}
-          {pgRow('午餐', d.lunch ? d.lunch.pre.toFixed(1) + ' → ' + d.lunch.post.toFixed(1) : null, d.lunch ? '餐前 → 餐后' : null, d.lunch ? d.lunch.foods : null, d.lunch ? d.lunch.sport : null)}
-          {pgRow('晚餐', d.dinner ? d.dinner.pre.toFixed(1) + ' → ' + d.dinner.post.toFixed(1) : null, d.dinner ? '餐前 → 餐后' : null, d.dinner ? d.dinner.foods : null, d.dinner ? d.dinner.sport : null)}
+      {groups.map(g=>(
+        <React.Fragment key={g.w}>
+          <div className="pg2-sheet-week" role="row">孕{g.w}周</div>
+          {g.days.map(i=>{
+            const vals = pgDayVals(PG_ALL_DAYS[i]);
+            return (
+              <div className="pg2-sheet-row" role="row" key={i}>
+                <span>{pgDateStr(i)}</span>
+                {vals.map((v, k)=>(
+                  <span key={k} className={v != null ? 'is-' + pgState(v, lims[k]) : ''}>{fmt(v)}</span>
+                ))}
+              </div>
+            );
+          })}
         </React.Fragment>
       ))}
     </div>
   );
 }
 
-/* 所有记录：仅血糖值，按日期 × 时段排列 */
-const PG_DAY_DATES = ['12-2', '12-1', '11-30', '11-29', '11-28', '11-27', '11-26'];
-function PgGlucoseAllTable(){
-  const fmt = v=>(v != null ? v.toFixed(1) : '');
+/* 血糖与饮食运动：日期 | 时段 | 血糖(餐前/餐后) | 饮食 | 运动 */
+function pgMealRows(d){
+  const meal = (label, m)=>({
+    label,
+    pair:m ? [m.pre, m.post] : null,
+    foods:m ? m.foods : null,
+    sport:m ? m.sport : null,
+  });
+  return [
+    {label:'凌晨', single:null},
+    {label:'空腹', single:d.fast != null ? d.fast : null, lim:5.3},
+    {label:'早餐', single:d.bf ? d.bf.v : null, lim:7.0, foods:d.bf ? d.bf.foods : null, sport:d.bf ? d.bf.sport : null},
+    meal('午餐', d.lunch),
+    meal('晚餐', d.dinner),
+    {label:'睡前', single:null},
+  ];
+}
+
+function PgDietSport({n=7}){
+  const val = (v, lim)=>(v != null ? <b className={'is-' + pgState(v, lim)}>{v.toFixed(1)}</b> : <b/>);
   return (
-    <div className="pg-all-table" role="table" aria-label="血糖表">
-      <div className="pg-all-tr is-head" role="row">
+    <div className="pg2-meal" role="table" aria-label="血糖与饮食运动">
+      <div className="pg2-meal-head" role="row">
         <span>日期</span>
-        {PG_SLOTS.map(s=>(<span key={s.key}>{s.short}</span>))}
+        <div className="pg2-meal-head-main">
+          <span>时段</span>
+          <span className="is-bg"><em>血糖</em><i><u>餐前</u><u>餐后</u></i></span>
+          <span>饮食</span>
+          <span>运动</span>
+        </div>
       </div>
-      {PG_WEEK_DAYS.map((d, i)=>{
-        const vals = pgDayVals(d);
-        return (
-          <div className="pg-all-tr" role="row" key={d.title}>
-            <span>{PG_DAY_DATES[i]}</span>
-            {vals.map((v, k)=>(<span key={k}>{fmt(v)}</span>))}
+      {PG_ALL_DAYS.slice(0, n).map((d, di)=>(
+        <div className="pg2-meal-day" role="rowgroup" key={di}>
+          <span className="pg2-meal-date">{pgDateStr(di)}</span>
+          <div className="pg2-meal-rows">
+            {pgMealRows(d).map(r=>{
+              const gi = r.foods ? pgGiSplit(r.foods) : null;
+              return (
+                <div className="pg2-meal-row" role="row" key={r.label}>
+                  <span className="pg2-meal-slot">{r.label}</span>
+                  <span className={'pg2-meal-bg' + (r.pair ? ' is-pair' : '')}>
+                    {r.pair ? (<>{val(r.pair[0], 5.3)}{val(r.pair[1], 7.0)}</>) : val(r.single, r.lim)}
+                  </span>
+                  <span className="pg2-meal-diet">
+                    {gi ? (
+                      <>
+                        {gi.low.length ? <span className="pg-gi-line is-low"><i>低GI</i>{gi.low.join('、')}</span> : null}
+                        {gi.high.length ? <span className="pg-gi-line is-high"><i>高GI</i>{gi.high.join('、')}</span> : null}
+                      </>
+                    ) : null}
+                  </span>
+                  <span className="pg2-meal-sport">{r.sport ? (<>{r.sport.name}<em>{r.sport.min}分钟</em></>) : null}</span>
+                </div>
+              );
+            })}
           </div>
-        );
-      })}
+        </div>
+      ))}
     </div>
   );
 }
+
+/* 所有记录：逐条记录，含时段、时间、数值、饮食备注、运动备注 */
+const PG_SLOT_TIME = {'空腹':[7, 10], '早餐后':[9, 35], '午餐前':[11, 50], '午餐后':[14, 5], '晚餐前':[17, 50], '晚餐后':[20, 10]};
+function pgTime(slot, di){
+  const [h, m] = PG_SLOT_TIME[slot];
+  const mm = m + (di * 3) % 9;
+  return String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+}
+function pgDayLog(day, di){
+  const out = [];
+  const push = (slot, v, lim, foods, sport)=>out.push({slot, time:pgTime(slot, di), v, lim, foods, sport});
+  if(day.fast != null) push('空腹', day.fast, 5.3, null, null);
+  if(day.bf) push('早餐后', day.bf.v, 7.0, day.bf.foods, day.bf.sport);
+  if(day.lunch){ push('午餐前', day.lunch.pre, 5.3, null, null); push('午餐后', day.lunch.post, 7.0, day.lunch.foods, day.lunch.sport); }
+  if(day.dinner){ push('晚餐前', day.dinner.pre, 5.3, null, null); push('晚餐后', day.dinner.post, 7.0, day.dinner.foods, day.dinner.sport); }
+  return out.reverse();
+}
+const PG_STATE_TEXT = {low:'偏低', ok:'正常', high:'偏高'};
 
 function PregGlucoseAllRecordsPage({open, onClose}){
   return (
@@ -6627,7 +6516,53 @@ function PregGlucoseAllRecordsPage({open, onClose}){
       </div>
       <div className="review-detail-content review-mood-detail-content">
         <div className="review-detail-section-stack">
-          <PgGlucoseAllTable/>
+          {PG_ALL_DAYS.map((d, di)=>(
+            <section className="review-detail-card pg2-rec-card" key={di} aria-label={pgDayTitle(di)}>
+              <h3 className="pg2-rec-title">{pgDayTitle(di)}<span>孕{pgDayWeek(di)}周</span></h3>
+              <ul className="pg2-rec-list">
+                {pgDayLog(d, di).map(r=>{
+                  const st = pgState(r.v, r.lim);
+                  return (
+                    <li className="pg2-rec" key={r.slot}>
+                      <div className="pg2-rec-head">
+                        <span className="pg2-rec-slot">{r.slot}</span>
+                        <span className="pg2-rec-time">{r.time}</span>
+                        <b className={'is-' + st}>{r.v.toFixed(1)}<em>mmol/L</em></b>
+                        <i className={'is-' + st}>{PG_STATE_TEXT[st]}</i>
+                      </div>
+                      {r.foods ? <p className="pg2-rec-note"><i>饮食</i>{r.foods.join('、')}</p> : null}
+                      {r.sport ? <p className="pg2-rec-note"><i>运动</i>{r.sport.name} {r.sport.min}分钟</p> : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* 三级页：全部血糖表 / 全部饮食运动 */
+function PregGlucoseFullPage({open, onClose, title, label, children}){
+  return (
+    <section
+      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label={label}
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <span className="review-detail-title">{title}</span>
+      </div>
+      <div className="review-detail-content review-mood-detail-content">
+        <div className="review-detail-section-stack">
+          <section className="review-detail-card pg2-full-card" aria-label={title}>
+            {children}
+          </section>
         </div>
       </div>
     </section>
@@ -6635,41 +6570,24 @@ function PregGlucoseAllRecordsPage({open, onClose}){
 }
 
 function PregGlucoseDetailPage({open, onClose}){
-  const [tab, setTab] = React.useState('7d');
   const [allOpen, setAllOpen] = React.useState(false);
-  const [slot, setSlot] = React.useState('午餐后');
-  const [sel, setSel] = React.useState(null);
+  const [sheetOpen, setSheetOpen] = React.useState(false);
+  const [mealOpen, setMealOpen] = React.useState(false);
   const [weekDay, setWeekDay] = React.useState(0);
   React.useEffect(()=>{
     if(open){
-      setTab('7d');
-      setSlot('午餐后');
-      setSel(null);
       setWeekDay(0);
     } else {
       setAllOpen(false);
+      setSheetOpen(false);
+      setMealOpen(false);
     }
   }, [open]);
-  const pickTab = key=>{ setTab(key); setSel(null); };
-  const pickSlot = v=>{ setSlot(v); setSel(null); };
-  const series = tab === '7d' ? null : pgSeries(tab, slot);
-  const subtitle = {
-    '7d': '2026年11月26日-今天',
-    '30d': '2026年11月3日-今天',
-    half: '2026年6月3日-今天',
-    all: '本次孕期全部记录',
-  }[tab];
-  const cells = tab === '7d'
-    ? [
-        {label:'测量次数', value:PG_7_STATS.count, unit:'次'},
-        {label:'测量天数', value:PG_7_STATS.days, unit:'天'},
-        {label:'总达标率', value:PG_7_STATS.rate, unit:''},
-      ]
-    : [
-        {label:'测量次数', value:series.stats.count, unit:'次'},
-        {label:'测量天数', value:series.stats.days, unit:'天'},
-        {label:'平均血糖', value:series.stats.avg.toFixed(1), unit:'mmol/L'},
-      ];
+  const cells = [
+    {label:'测量次数', value:PG_7_STATS.count, unit:'次'},
+    {label:'测量天数', value:PG_7_STATS.days, unit:'天'},
+    {label:'总达标率', value:PG_7_STATS.rate, unit:''},
+  ];
   return (
     <>
     <section
@@ -6685,43 +6603,19 @@ function PregGlucoseDetailPage({open, onClose}){
         <button type="button" className="review-detail-all-records" onClick={()=>setAllOpen(true)}>所有记录</button>
       </div>
       <div className="review-detail-content review-mood-detail-content">
-        <div className="review-mood-detail-top">
-          <div className="review-segment pw-tabs" role="tablist" aria-label="时间范围">
-            {PG_TABS.map(([key, label])=>(
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                className={tab === key ? 'is-active' : ''}
-                aria-selected={tab === key}
-                onClick={()=>pickTab(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
         <div className="review-detail-section-stack">
           <ReviewDetailSectionCard
             iconClass="is-preg-glucose"
             icon={<PregDropIcon/>}
             title="血糖趋势"
-            subtitle={subtitle}
+            subtitle="2026年11月26日-今天"
           >
-            {tab !== '7d' ? (
-              <div className="pg-select-row">
-                <select className="pg-select" aria-label="检测时段" value={slot} onChange={e=>pickSlot(e.target.value)}>
-                  {PG_SLOTS.map(s=>(<option key={s.key} value={s.key}>{s.key}</option>))}
-                </select>
-              </div>
-            ) : null}
-            {tab === '7d' ? <PgWeekChart selDay={weekDay} onSelectDay={setWeekDay}/> : <PgTrendChart series={series} sel={sel} onSelect={setSel}/>}
+            <PgWeekChart selDay={weekDay} onSelectDay={setWeekDay}/>
             <div className="pw-legend">
-              {tab === '7d' ? (
-                <div className="pg-day-chips" role="tablist" aria-label="选择日期">
-                  {[0, 1, 2, Math.max(3, weekDay)].map(i=>{
-                    const label = PG_DAY_LABELS[i];
-                    return (
+              <div className="pg-day-chips" role="tablist" aria-label="选择日期">
+                {[0, 1, 2, Math.max(3, weekDay)].map(i=>{
+                  const label = PG_DAY_LABELS[i];
+                  return (
                     <button
                       key={i}
                       type="button"
@@ -6732,12 +6626,9 @@ function PregGlucoseDetailPage({open, onClose}){
                     >
                       <i style={{background:weekDay === i ? PG_COLOR : 'rgba(20,207,207,0.35)'}}/>{label}
                     </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <span><i className="is-dot" style={{background:PG_COLOR}}/>{slot}血糖</span>
-              )}
+                  );
+                })}
+              </div>
             </div>
             <div className="pw-stats">
               {cells.map(c=>(
@@ -6748,20 +6639,34 @@ function PregGlucoseDetailPage({open, onClose}){
               ))}
             </div>
           </ReviewDetailSectionCard>
-          {tab !== 'all' ? (
-            <ReviewDetailSectionCard
-              iconClass="is-preg-glucose"
-              icon={<PregDropIcon/>}
-              title="血糖与饮食运动"
-              subtitle="近7天数据情况"
-            >
-              <PgMealTable/>
-            </ReviewDetailSectionCard>
-          ) : null}
+          <ReviewDetailSectionCard
+            iconClass="is-preg-glucose"
+            icon={<PregDropIcon/>}
+            title="血糖表"
+            subtitle="近7天"
+            onOpen={()=>setSheetOpen(true)}
+          >
+            <PgGlucoseTable n={7}/>
+          </ReviewDetailSectionCard>
+          <ReviewDetailSectionCard
+            iconClass="is-preg-glucose"
+            icon={<PregDropIcon/>}
+            title="血糖与饮食运动"
+            subtitle="近7天"
+            onOpen={()=>setMealOpen(true)}
+          >
+            <PgDietSport n={7}/>
+          </ReviewDetailSectionCard>
         </div>
       </div>
     </section>
     <PregGlucoseAllRecordsPage open={open && allOpen} onClose={()=>setAllOpen(false)}/>
+    <PregGlucoseFullPage open={open && sheetOpen} onClose={()=>setSheetOpen(false)} title="血糖表" label="血糖表全部数据">
+      <PgGlucoseTable n={PG_ALL_N}/>
+    </PregGlucoseFullPage>
+    <PregGlucoseFullPage open={open && mealOpen} onClose={()=>setMealOpen(false)} title="血糖与饮食运动" label="血糖与饮食运动全部数据">
+      <PgDietSport n={PG_ALL_N}/>
+    </PregGlucoseFullPage>
     </>
   );
 }
@@ -6783,10 +6688,10 @@ const FT_METRICS = [
 ];
 // 每项为 [测量值, 百分位]
 const FT_RECORDS = [
-  {wk:15, date:'8/31', efw:[120, 42], bpd:[32, 46], hc:[114, 42], ac:[80, 30], fl:[17, 43]},
-  {wk:20, date:'10/6', efw:[320, 38], bpd:[46, 48], hc:[168, 41], ac:[145, 44], fl:[30, 39]},
-  {wk:24, date:'11/3', efw:[680, 45], bpd:[59, 46], hc:[220, 45], ac:[195, 42], fl:[42, 46]},
-  {wk:28, date:'12/1', efw:[1280, 42], bpd:[70, 49], hc:[260, 47], ac:[235, 40], fl:[51, 43]},
+  {wk:15, days:2, date:'8/31', efw:[120, 42], bpd:[32, 46], hc:[114, 42], ac:[80, 30], fl:[17, 43]},
+  {wk:20, days:3, date:'10/6', efw:[320, 38], bpd:[46, 48], hc:[168, 41], ac:[145, 44], fl:[30, 39]},
+  {wk:24, days:1, date:'11/3', efw:[680, 45], bpd:[59, 46], hc:[220, 45], ac:[195, 42], fl:[42, 46]},
+  {wk:28, days:4, date:'12/1', efw:[1280, 42], bpd:[70, 49], hc:[260, 47], ac:[235, 40], fl:[51, 43]},
 ];
 
 function ftMedian(m, w){
@@ -6811,6 +6716,8 @@ function ftAssess(p){
   return p < 10 ? '偏小' : (p > 90 ? '偏大' : '适宜');
 }
 function ftJin(g){ return (g / 500).toFixed(2); }
+function ftGest(r){ return r.wk + '周' + (r.days ? r.days + '天' : ''); }
+function ftWk(r){ return r.wk + (r.days || 0) / 7; }
 
 function ftFmt(v){
   return Number(v).toLocaleString('en-US');
@@ -6822,7 +6729,7 @@ function FtChart({metric, sel, onSelect}){
   const xL = 40;
   const x0 = xL + 8;
   const x1 = W - 40;
-  const TOP = 76;
+  const TOP = 32;
   const PLOT_H = 220;
   const H = TOP + PLOT_H + 44;
   const yOf = v=>TOP + (1 - v / metric.yMax) * PLOT_H;
@@ -6841,7 +6748,7 @@ function FtChart({metric, sel, onSelect}){
     const y = i === 0 ? o.y : Math.max(o.y, labelY[i - 1].y + 14);
     labelY.push({p:o.p, y});
   });
-  const recs = FT_RECORDS.map((r, i)=>({i, r, x:xOf(r.wk), y:yOf(r[metric.key][0]), v:r[metric.key][0], pct:r[metric.key][1]}));
+  const recs = FT_RECORDS.map((r, i)=>({i, r, x:xOf(ftWk(r)), y:yOf(r[metric.key][0]), v:r[metric.key][0], pct:r[metric.key][1]}));
   const selRec = sel != null ? recs[sel] : null;
   const handleClick = e=>{
     const rect = e.currentTarget.getBoundingClientRect();
@@ -6852,10 +6759,8 @@ function FtChart({metric, sel, onSelect}){
       const dx = Math.abs(p.x - x);
       if(dx < bd){ bd = dx; bi = i; }
     });
-    if(bi >= 0 && bd <= 18) onSelect(bi === sel ? null : bi);
-    else onSelect(null);
+    if(bi >= 0 && bd <= 24) onSelect(bi);
   };
-  const tipLeft = selRec ? Math.min(Math.max(selRec.x, 66), W - 66) : 0;
   return (
     <div className="pw-chart ft-chart" ref={wrapRef}>
       <svg width={W} height={H} viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={metric.label + '生长曲线'} onClick={handleClick} style={{cursor:'pointer'}}>
@@ -6895,52 +6800,42 @@ function FtChart({metric, sel, onSelect}){
           );
         })}
       </svg>
-      {selRec ? (
-        <div className="pw-tip" role="status" style={{left:tipLeft}}>
-          <b>{ftFmt(selRec.v)}<i>{metric.unit}</i></b>
-          {metric.key === 'efw' ? <span>{ftJin(selRec.v)}斤</span> : null}
-          <span>{selRec.r.date} · 孕{selRec.r.wk}周</span>
-          <span className="ft-tip-p">百分位数 {selRec.pct}%</span>
-        </div>
-      ) : null}
     </div>
   );
 }
 
-function FtTable({all}){
-  const [open, setOpen] = React.useState(false);
-  const rows = FT_RECORDS.slice().reverse();
-  const canFold = !all && rows.length > 3;
-  const shown = (all || open || !canFold) ? rows : rows.slice(0, 3);
-  const cols = [['efw', '估重(g)'], ['bpd', '双顶径'], ['hc', '头围'], ['ac', '腹围'], ['fl', '股骨长']];
+/* 报告解读（智能解读 / 医生解读） */
+function PregReportRead(){
   return (
-    <>
-      <div className="ft-table" role="table" aria-label="胎宝宝生长记录">
-        <div className="ft-tr is-head" role="row">
-          <span>孕周</span>
-          {cols.map(([k, label])=>(<span key={k}>{label}</span>))}
-        </div>
-        {shown.map(r=>(
-          <div className="ft-tr" role="row" key={r.wk}>
-            <span className="ft-wk"><b>{r.wk}周</b><em>{r.date}</em></span>
-            {cols.map(([k])=>(
-              <span key={k} className="ft-cell"><b>{ftFmt(r[k][0])}</b>{k === 'efw' ? <em>{ftJin(r[k][0])}斤</em> : null}<em>P{r[k][1]}</em></span>
-            ))}
+    <section className="pd-card" aria-label="报告解读">
+      <h3 className="pd-card-title">报告解读</h3>
+      <div className="pd-read-tiles">
+        <div className="pd-read-tile is-ai">
+          <span className="pd-read-vip">VIP</span>
+          <PregAvatar ai/>
+          <div>
+            <b>智能解读</b>
+            <small>AI快速解读</small>
+            <button type="button">立即解读</button>
           </div>
-        ))}
+        </div>
+        <div className="pd-read-tile is-doctor">
+          <PregAvatar doctor/>
+          <div>
+            <b>医生解读</b>
+            <small>24h快速响应</small>
+            <button type="button">立即解读</button>
+          </div>
+        </div>
       </div>
-      <p className="ft-note">除估重外，其余测量指标单位均为mm。P代表百分位数。</p>
-      {canFold ? (
-        <button type="button" className="ft-more" onClick={()=>setOpen(v=>!v)}>
-          {open ? '收起记录' : '展开更多记录'}
-          <svg viewBox="0 0 24 24" aria-hidden="true" style={open ? {transform:'rotate(180deg)'} : undefined}><path d="M6 9l6 6 6-6"/></svg>
-        </button>
-      ) : null}
-    </>
+    </section>
   );
 }
 
+const FT_BIO = [['bpd', '双顶径', 'BPD'], ['hc', '头围', 'HC'], ['ac', '腹围', 'AC'], ['fl', '股骨长', 'FL']];
+
 function FetalAllRecordsPage({open, onClose}){
+  const rows = FT_RECORDS.slice().reverse();
   return (
     <section
       className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
@@ -6953,10 +6848,23 @@ function FetalAllRecordsPage({open, onClose}){
         </button>
         <span className="review-detail-title">所有记录</span>
       </div>
-      <div className="review-detail-content review-mood-detail-content">
-        <div className="review-detail-section-stack">
-          <div className="ft-plain-table"><FtTable all/></div>
-        </div>
+      <div className="review-detail-content ft2-all-content">
+        {rows.map(r=>(
+          <section className="ft2-rec" key={r.wk} aria-label={ftGest(r)}>
+            <header>
+              <b>{ftGest(r)}</b>
+              <span>约{ftFmt(r.efw[0])}g（{ftJin(r.efw[0])}斤）</span>
+            </header>
+            <div className="ft2-rec-grid">
+              {FT_BIO.map(([k, name, abbr])=>(
+                <div key={k}>
+                  <span>{name}{abbr}</span>
+                  <p>{r[k][0]}<em> mm</em></p>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
     </section>
   );
@@ -6964,23 +6872,30 @@ function FetalAllRecordsPage({open, onClose}){
 
 function FetalWeightDetailPage({open, onClose}){
   const [metricKey, setMetricKey] = React.useState('efw');
-  const [sel, setSel] = React.useState(null);
+  const [sel, setSel] = React.useState(FT_RECORDS.length - 1);
   const [allOpen, setAllOpen] = React.useState(false);
   React.useEffect(()=>{
     if(open){
       setMetricKey('efw');
-      setSel(null);
+      setSel(FT_RECORDS.length - 1);
     } else {
       setAllOpen(false);
     }
   }, [open]);
   const metric = FT_METRICS.find(m=>m.key === metricKey);
-  const latest = FT_RECORDS[FT_RECORDS.length - 1];
-  const latestP = latest[metric.key][1];
+  const rec = FT_RECORDS[sel];
+  const pct = rec.efw[1];
+  const state = pct < 10 ? 'low' : (pct > 90 ? 'high' : 'ok');
+  const stateText = {low:'偏低', ok:'适宜', high:'偏高'}[state];
+  const tip = {
+    low:'估重偏低不代表胎宝宝一定有问题，你先别紧张，可以联系一下医生哦。',
+    ok:'估重在正常范围内，继续保持规律产检和均衡饮食，胎宝宝正在稳步长大。',
+    high:'估重偏高不代表胎宝宝一定有问题，建议关注饮食并联系一下医生哦。',
+  }[state];
   return (
     <>
     <section
-      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      className={'review-cycle-detail is-fullscreen-detail pd-page is-prog' + (open ? ' is-open' : '')}
       aria-hidden={!open}
       aria-label="胎儿估重详情"
     >
@@ -6988,42 +6903,55 @@ function FetalWeightDetailPage({open, onClose}){
         <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
           <ReviewBackIcon/>
         </button>
-        <div className="pd-nav-tabs is-five" role="tablist" aria-label="测量指标">
-          {FT_METRICS.map(m=>(
-            <button
-              key={m.key}
-              type="button"
-              role="tab"
-              className={metricKey === m.key ? 'is-active' : ''}
-              aria-selected={metricKey === m.key}
-              style={metricKey === m.key ? {'--pd-tab':FT_COLOR} : undefined}
-              onClick={()=>{ setMetricKey(m.key); setSel(null); }}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+        <span className="review-detail-title">胎儿估重</span>
         <button type="button" className="review-detail-all-records" onClick={()=>setAllOpen(true)}>所有记录</button>
       </div>
-      <div className="review-detail-content review-mood-detail-content ft-detail-content">
-        <div className="review-detail-section-stack">
-          <ReviewDetailSectionCard
-            iconClass="is-preg-fetal"
-            icon={<ReviewTrendLineIcon/>}
-            title={metric.label + '生长曲线'}
-          >
-            <FtChart metric={metric} sel={sel} onSelect={setSel}/>
-            <div className="pw-legend">
-              <span><i className="is-dot" style={{background:FT_COLOR}}/>记录</span>
-              <span><i className="is-band" style={{background:'rgba(232,112,154,0.2)'}}/>生长参考范围</span>
+      <div className="review-detail-content pd-page-content">
+        <section className="pd-card ft2-hero" aria-label="本次估重">
+          <span className="ft2-pill">{ftGest(rec)}</span>
+          <h2>约{ftFmt(rec.efw[0])}克≈{ftJin(rec.efw[0])}斤</h2>
+          <p className="ft2-state">胎宝宝体重 <b className={'is-' + state}>{stateText}</b>，百分位数 <b className={'is-' + state}>{pct}%</b></p>
+          <p className="ft2-tip">{tip}</p>
+          <div className="ft2-grid" role="table" aria-label="测量值与百分位数">
+            <div className="ft2-grid-row is-head" role="row">
+              <span/>
+              {FT_BIO.map(([k, name])=>(<span key={k}>{name}</span>))}
             </div>
-            <div className="pw-stats">
-              <div><span>检查次数</span><p><b>{FT_RECORDS.length}</b><em>次</em></p></div>
-              <div><span>最新百分位</span><p><b>{latestP}%</b></p></div>
-              <div><span>最新估重</span><p><b>{ftJin(latest.efw[0])}</b><em>斤</em></p></div>
+            <div className="ft2-grid-row" role="row">
+              <span className="ft2-grid-label">测量值mm</span>
+              {FT_BIO.map(([k])=>(<span key={k}>{rec[k][0]}</span>))}
             </div>
-          </ReviewDetailSectionCard>
-        </div>
+            <div className="ft2-grid-row" role="row">
+              <span className="ft2-grid-label">百分位数</span>
+              {FT_BIO.map(([k])=>(<span key={k}>{rec[k][1]}%</span>))}
+            </div>
+          </div>
+          <p className="ft2-note">以上结果由Hadlock III公式与NICHD亚裔人群数据计算得出，仅供参考</p>
+        </section>
+
+        <section className="pd-card" aria-label="胎宝宝生长曲线">
+          <h3 className="pd-card-title ft2-curve-title">
+            <span className="ft2-curve-icon"><ReviewTrendLineIcon/></span>胎宝宝生长曲线
+          </h3>
+          <div className="ft2-chips" role="tablist" aria-label="测量指标">
+            {FT_METRICS.map(m=>(
+              <button
+                key={m.key}
+                type="button"
+                role="tab"
+                className={metricKey === m.key ? 'is-active' : ''}
+                aria-selected={metricKey === m.key}
+                onClick={()=>setMetricKey(m.key)}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <FtChart metric={metric} sel={sel} onSelect={setSel}/>
+          <p className="ft2-std">曲线标准：NICHD亚裔人群（FGR指南共识）</p>
+        </section>
+
+        <PregReportRead/>
       </div>
     </section>
     <FetalAllRecordsPage open={open && allOpen} onClose={()=>setAllOpen(false)}/>
@@ -23087,7 +23015,7 @@ function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManage
       />
       <StoolDetailPage open={stoolDetailOpen} onClose={()=>setStoolDetailOpen(false)}/>
       <LoveDetailPage open={loveDetailOpen} onClose={()=>setLoveDetailOpen(false)}/>
-      <OvulationStripDetailPage open={ovulationDetailOpen} onClose={()=>setOvulationDetailOpen(false)}/>
+      <OvulationStripDetailPage open={ovulationDetailOpen} onClose={()=>setOvulationDetailOpen(false)} onOpenGolden={()=>setGoldenDetailOpen(true)}/>
       <GoldenPeriodDetailPage open={goldenDetailOpen} onClose={()=>setGoldenDetailOpen(false)}/>
       <PregHormoneDetailPage open={hormoneDetail.open} initialTab={hormoneDetail.tab} onClose={()=>setHormoneDetail(prev=>({...prev, open:false}))}/>
       <PregWeightDetailPage open={pregWeightOpen} onClose={()=>setPregWeightOpen(false)}/>

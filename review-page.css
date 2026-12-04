@@ -17208,7 +17208,7 @@
 }
 .ov-strip-record{
   display:grid;
-  grid-template-columns:44px minmax(0, 1fr);
+  grid-template-columns:44px minmax(0, 1fr) 36px;
   align-items:center;
   gap:8px;
 }
@@ -17968,36 +17968,6 @@
   color:#ff4d88;
 }
 
-/* 黄金受孕期：模块页签改为粉色下划线样式 */
-.review-golden-chips{
-  gap:20px;
-  padding:0 16px;
-  border-bottom:0.5px solid rgba(0,0,0,0.08);
-}
-.review-golden-chips button,
-.review-golden-chips button.is-active{
-  position:relative;
-  height:40px;
-  padding:0 0 10px;
-  border-radius:0;
-  background:transparent;
-  line-height:30px;
-}
-.review-golden-chips button.is-active{
-  color:#ff4d88;
-  font-weight:500;
-}
-.review-golden-chips button.is-active::after{
-  content:"";
-  position:absolute;
-  left:50%;
-  bottom:0;
-  width:24px;
-  height:3px;
-  margin-left:-12px;
-  border-radius:4px;
-  background:#ff4d88;
-}
 .review-love-detail-top + .review-golden-chips{
   margin-bottom:12px;
 }
@@ -18391,90 +18361,6 @@
 }
 .review-detail-content.pd-detail-content{
   padding-top:8px;
-}
-
-/* HCG / 孕酮：所有记录（多指标表单） */
-.pd-all-card{
-  padding:0;
-  overflow:hidden;
-}
-.pd-all-head,
-.pd-all-row{
-  display:grid;
-  grid-template-columns:minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr) 24px;
-  align-items:center;
-  column-gap:4px;
-  padding:0 12px;
-}
-.pd-all-head{
-  height:44px;
-  background:linear-gradient(180deg, rgba(154,111,212,0.1), rgba(154,111,212,0));
-}
-.pd-all-head span{
-  text-align:center;
-  font-size:14px;
-  line-height:1.29;
-  font-weight:500;
-  color:#9A6FD4;
-}
-.pd-all-list{
-  margin:0;
-  padding:0 12px;
-  list-style:none;
-}
-.pd-all-row{
-  min-height:61px;
-  padding:0;
-  border-bottom:0.5px solid rgba(0,0,0,0.08);
-}
-.pd-all-row:last-child{
-  border-bottom:0;
-}
-.pd-all-date{
-  text-align:center;
-  font-size:14px;
-  line-height:1.29;
-  color:rgba(0,0,0,0.8);
-  font-variant-numeric:tabular-nums;
-}
-.pd-all-cell{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:2px;
-  text-align:center;
-}
-.pd-all-cell b{
-  font-size:14px;
-  line-height:1.29;
-  font-weight:400;
-  color:rgba(0,0,0,0.8);
-  font-variant-numeric:tabular-nums;
-}
-.pd-all-cell em{
-  font-style:normal;
-  font-size:12px;
-  line-height:1.29;
-  color:rgba(0,0,0,0.45);
-}
-.pd-all-cell.is-empty{
-  align-items:center;
-  font-size:14px;
-  color:rgba(0,0,0,0.3);
-}
-.pd-all-edit{
-  display:grid;
-  place-items:center;
-  color:rgba(0,0,0,0.3);
-}
-.pd-all-edit svg{
-  width:14px;
-  height:14px;
-  fill:none;
-  stroke:currentColor;
-  stroke-width:1.6;
-  stroke-linecap:round;
-  stroke-linejoin:round;
 }
 
 /* ===== 怀孕回顾二级页：孕期体重 ===== */
@@ -18999,3 +18885,1353 @@
 }
 .pg-gi-line.is-low i{background:rgba(0,204,153,0.12);color:#00CC99}
 .pg-gi-line.is-high i{background:rgba(255,77,77,0.1);color:#FF4D4D}
+
+.ov-strip-record-love{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  min-width:0;
+}
+.ov-strip-record-love .review-golden-heart{
+  width:14px;
+  height:14px;
+}
+.ov-strip-record-love em{
+  font-style:normal;
+  font-size:11px;
+  line-height:1.2;
+  color:rgba(0,0,0,0.45);
+  font-variant-numeric:tabular-nums;
+}
+
+/* 排卵试纸：解读与横幅 */
+.ov-strip-banner{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:12px;
+}
+.ov-strip-banner-text{
+  flex:1 1 auto;
+  min-width:0;
+}
+.ov-strip-banner-title{
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.ov-strip-banner-title b{
+  font-size:15px;
+  font-weight:500;
+  line-height:1.3;
+  color:#ff4d88;
+}
+.ov-strip-banner-vip{
+  padding:0 5px;
+  border-radius:4px;
+  background:rgba(255,77,136,0.12);
+  color:#ff4d88;
+  font-size:10px;
+  font-style:italic;
+  font-weight:500;
+  line-height:1.5;
+}
+.ov-strip-banner-text p{
+  margin:4px 0 0;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+}
+.ov-strip-banner-btn{
+  flex:0 0 auto;
+  height:28px;
+  padding:0 12px;
+  border:0;
+  border-radius:80px;
+  background:#ff4d88;
+  color:#fff;
+  font-family:inherit;
+  font-size:12px;
+  font-weight:400;
+  cursor:pointer;
+}
+
+/* 排卵试纸：所有记录（试纸照片） */
+.ov-strip-record.is-no-love{
+  grid-template-columns:44px minmax(0, 1fr);
+}
+.ov-all-photo-card{
+  padding:12px;
+}
+.ov-all-photo-head{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:12px;
+}
+.ov-all-photo-head b{
+  font-size:15px;
+  font-weight:500;
+  line-height:1.3;
+  color:rgba(0,0,0,0.8);
+}
+.ov-all-photo-head span{
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.45);
+}
+
+/* 排卵试纸一级页：本周期结果分布 */
+.ov-strip-dist{
+  width:100%;
+}
+.ov-strip-dist-bar{
+  display:flex;
+  gap:1px;
+  height:8px;
+  border-radius:4px;
+  overflow:hidden;
+}
+.ov-strip-dist-bar i{
+  display:block;
+  min-width:6px;
+}
+.ov-strip-dist-legend{
+  display:flex;
+  justify-content:space-between;
+  gap:4px;
+  margin-top:6px;
+  font-size:11px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+  white-space:nowrap;
+}
+.review-overview-card.is-ovstrip-l1 .review-overview-trend-label{
+  height:auto;
+  margin:0 0 8px;
+  padding:0;
+  border-radius:0;
+  background:none;
+  font-size:14px;
+  line-height:20px;
+  color:rgba(0,0,0,0.6);
+}
+.review-overview-card.is-ovstrip-l1 .review-overview-chart{
+  height:auto;
+  overflow:visible;
+}
+.review-overview-card.is-ovstrip-l1 .review-overview-metric .review-overview-note{
+  display:block;
+  margin-top:2px;
+  font-style:normal;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+}
+
+/* ===== 怀孕回顾二级页：hCG / 孕酮（复刻线上） ===== */
+.review-cycle-detail.pd-page{
+  --pd-notch:#f1eafc;
+  background:linear-gradient(180deg, #e6defb 0, #f1e8fb 220px, var(--my-bg) 460px);
+}
+.review-cycle-detail.pd-page.is-prog{
+  --pd-notch:#ffeaf2;
+  background:linear-gradient(180deg, #ffd5e4 0, #ffe7f1 220px, var(--my-bg) 460px);
+}
+.pd-page .review-detail-nav{
+  background:transparent;
+}
+.pd-page-content{
+  padding:12px 16px 24px;
+}
+.pd-page-title{
+  margin:0;
+  font-size:21px;
+  line-height:1.19;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.pd-page-desc{
+  margin:8px 0 0;
+  font-size:14px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+}
+
+/* 柱状图 */
+.pd-bars{
+  margin:24px 0 24px;
+}
+.pd-bars-plot{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-around;
+  height:190px;
+  border-bottom:0.5px solid rgba(0,0,0,0.12);
+}
+.pd-bar-col{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-end;
+  gap:4px;
+  width:44px;
+  padding:0;
+  border:0;
+  background:none;
+  font-family:inherit;
+  cursor:pointer;
+}
+.pd-bar-col em{
+  font-style:normal;
+  font-size:12px;
+  line-height:1.2;
+  color:rgba(0,0,0,0.3);
+  font-variant-numeric:tabular-nums;
+}
+.pd-bar-col i{
+  display:block;
+  width:30px;
+  border-radius:15px 15px 0 0;
+  background:linear-gradient(180deg, #cdbdf5, #e8dffa);
+}
+.pd-page.is-prog .pd-bar-col i{
+  background:linear-gradient(180deg, #ffb3cc, #ffdce8);
+}
+.pd-bar-col.is-selected em{
+  font-size:14px;
+  font-weight:500;
+  color:#9A6FD4;
+}
+.pd-page.is-prog .pd-bar-col.is-selected em{
+  color:#ff4d88;
+}
+.pd-bar-col.is-selected i{
+  background:linear-gradient(180deg, #a58bf0, #d9ccf7);
+}
+.pd-page.is-prog .pd-bar-col.is-selected i{
+  background:linear-gradient(180deg, #ff7aa6, #ffc3d7);
+}
+.pd-bars-x{
+  display:flex;
+  justify-content:space-around;
+  margin-top:8px;
+}
+.pd-bars-x span{
+  width:44px;
+  text-align:center;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.45);
+}
+.pd-bars-x span.is-selected{
+  color:rgba(0,0,0,0.8);
+}
+
+/* 检查单 */
+.pd-sheet{
+  position:relative;
+  margin-bottom:22px;
+  border-radius:12px 12px 0 0;
+  background:#fff;
+}
+.pd-sheet::after{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  top:100%;
+  height:10px;
+  background:radial-gradient(circle at 50% 0, transparent 0 4px, #fff 4.5px) 0 0 / 16px 10px repeat-x;
+}
+.pd-sheet-head{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:16px 16px 12px;
+}
+.pd-sheet-head::after{
+  content:"";
+  position:absolute;
+  left:12px;
+  right:12px;
+  bottom:0;
+  border-bottom:1px dashed rgba(0,0,0,0.12);
+}
+.pd-sheet-head::before{
+  content:"";
+  position:absolute;
+  left:-5px;
+  right:-5px;
+  bottom:-5px;
+  height:10px;
+  background:
+    radial-gradient(circle at 5px 5px, var(--pd-notch) 0 5px, transparent 5.5px),
+    radial-gradient(circle at calc(100% - 5px) 5px, var(--pd-notch) 0 5px, transparent 5.5px);
+  z-index:1;
+}
+.pd-sheet-icon svg{
+  display:block;
+  width:20px;
+  height:20px;
+}
+.pd-sheet-head b{
+  flex:1 1 auto;
+  font-size:17px;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.pd-sheet-edit{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:0;
+  border:0;
+  background:none;
+  font-family:inherit;
+  font-size:14px;
+  color:rgba(0,0,0,0.45);
+  cursor:pointer;
+}
+.pd-sheet-edit svg{
+  width:14px;
+  height:14px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.pd-sheet-body{
+  padding:0 16px 4px;
+}
+.pd-sheet-row{
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) auto 64px;
+  align-items:center;
+  column-gap:12px;
+  min-height:61px;
+  border-top:0.5px solid rgba(0,0,0,0.08);
+}
+.pd-sheet-row:first-child{
+  border-top:0;
+}
+.pd-sheet-row.is-date{
+  grid-template-columns:minmax(0, 1fr) auto;
+}
+.pd-sheet-name{
+  font-size:17px;
+  line-height:1.3;
+  color:rgba(0,0,0,0.8);
+}
+.pd-sheet-name small{
+  display:block;
+  margin-top:2px;
+  font-size:14px;
+  color:rgba(0,0,0,0.45);
+}
+.pd-sheet-date,
+.pd-sheet-val{
+  font-size:15px;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.pd-sheet-val.is-empty{
+  grid-column:2 / 4;
+  color:rgba(0,0,0,0.3);
+}
+.pd-sheet-unit{
+  font-style:normal;
+  font-size:15px;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+  white-space:nowrap;
+}
+
+/* 通用卡片 */
+.pd-card{
+  margin-bottom:12px;
+  padding:16px;
+  border-radius:12px;
+  background:#fff;
+}
+.pd-card-title{
+  margin:0;
+  font-size:17px;
+  line-height:1.3;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.pd-read-tiles{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin-top:12px;
+}
+.pd-read-tile{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:12px 8px;
+  border-radius:8px;
+  background:#fdeff6;
+}
+.pd-read-tile.is-doctor{
+  background:#eef0fc;
+}
+.pd-avatar{
+  flex:0 0 40px;
+  width:40px;
+  height:40px;
+}
+.pd-read-tile div{
+  min-width:0;
+}
+.pd-read-tile b{
+  display:block;
+  font-size:15px;
+  line-height:1.3;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+  white-space:nowrap;
+}
+.pd-read-tile small{
+  display:block;
+  margin-top:2px;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.45);
+  white-space:nowrap;
+}
+.pd-read-tile button{
+  height:25px;
+  margin-top:8px;
+  padding:0 12px;
+  border:0;
+  border-radius:8px;
+  background:#c58be8;
+  color:#fff;
+  font-family:inherit;
+  font-size:12px;
+  cursor:pointer;
+}
+.pd-read-tile.is-doctor button{
+  background:#8da4f5;
+}
+.pd-read-vip{
+  position:absolute;
+  left:4px;
+  top:-6px;
+  padding:0 6px;
+  border-radius:4px;
+  background:#ffc4de;
+  color:#ff4d88;
+  font-size:11px;
+  font-style:italic;
+  font-weight:500;
+  line-height:1.5;
+}
+.pd-topic{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:12px 0 0;
+  font-size:17px;
+  line-height:1.3;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.pd-topic svg{
+  flex:0 0 16px;
+  width:16px;
+  height:16px;
+  fill:#ff4d88;
+}
+.pd-talk{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-top:12px;
+}
+.pd-talk-quotes{
+  flex:1 1 auto;
+  min-width:0;
+  display:flex;
+  gap:8px;
+  overflow:hidden;
+  white-space:nowrap;
+}
+.pd-talk-quotes span{
+  flex:0 0 auto;
+  padding:6px 12px;
+  border-radius:80px;
+  background:#fdeff6;
+  font-size:14px;
+  color:rgba(0,0,0,0.6);
+}
+.pd-talk button{
+  flex:0 0 auto;
+  height:36px;
+  padding:0 16px;
+  border:0;
+  border-radius:80px;
+  background:#ff4d88;
+  color:#fff;
+  font-family:inherit;
+  font-size:14px;
+  cursor:pointer;
+}
+.pd-guides{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin-bottom:12px;
+  padding:12px;
+  border-radius:12px;
+  background:#fff;
+}
+.pd-guide{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:4px;
+  padding:12px;
+  border-radius:8px;
+  background:#f3f1fc;
+}
+.pd-guide.is-prog{
+  background:#fdeef3;
+}
+.pd-guide b{
+  display:block;
+  font-size:15px;
+  line-height:1.3;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+  white-space:nowrap;
+}
+.pd-guide small{
+  display:flex;
+  align-items:center;
+  margin-top:4px;
+  font-size:12px;
+  color:rgba(0,0,0,0.45);
+}
+.pd-guide small svg{
+  width:10px;
+  height:10px;
+}
+.pd-guide-icon{
+  flex:0 0 36px;
+  width:36px;
+  height:36px;
+}
+.pd-disclaimer{
+  margin:12px 0 0;
+  text-align:center;
+  font-size:12px;
+  line-height:1.5;
+  color:rgba(0,0,0,0.45);
+}
+.pd-add-bar{
+  flex:0 0 auto;
+  padding:12px 16px calc(12px + var(--my-safe-bottom, 0px));
+  background:#fff;
+}
+.pd-add-bar button{
+  display:block;
+  width:100%;
+  height:40px;
+  border:0;
+  border-radius:80px;
+  background:#ff4d88;
+  color:#fff;
+  font-family:inherit;
+  font-size:17px;
+  font-weight:500;
+  cursor:pointer;
+}
+.pd-guide small svg{
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+/* hCG / 孕酮 所有记录（复刻线上） */
+.pd-all-page .review-detail-nav{
+  overflow:visible;
+}
+.pd-all-mascot{
+  position:absolute;
+  right:12px;
+  top:4px;
+  width:56px;
+  height:56px;
+  z-index:2;
+  pointer-events:none;
+}
+.pd-all-content{
+  display:flex;
+  flex-direction:column;
+  padding:12px 16px 16px;
+}
+.pd-all-card{
+  flex:1 1 auto;
+  border-radius:12px;
+  background:#fff;
+  overflow:hidden;
+}
+.pd-all-head{
+  display:grid;
+  grid-template-columns:1.25fr 1fr 1fr 1fr;
+  align-items:center;
+  height:56px;
+  padding:0 12px;
+  background:linear-gradient(180deg, #efe8fc, #fff);
+}
+.pd-all-head span{
+  text-align:center;
+  font-size:17px;
+  font-weight:500;
+  color:#8f7cf0;
+}
+.pd-all-list{
+  margin:0;
+  padding:0 12px;
+  list-style:none;
+}
+.pd-all-row{
+  display:grid;
+  grid-template-columns:1.25fr 1fr 1fr 1fr;
+  align-items:center;
+  min-height:86px;
+  border-bottom:0.5px solid rgba(0,0,0,0.08);
+}
+.pd-all-date{
+  text-align:center;
+  font-size:17px;
+  color:rgba(0,0,0,0.8);
+  font-variant-numeric:tabular-nums;
+}
+.pd-all-cell{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  font-variant-numeric:tabular-nums;
+}
+.pd-all-cell b{
+  font-size:17px;
+  font-weight:400;
+  color:rgba(0,0,0,0.8);
+}
+.pd-all-cell em{
+  font-style:normal;
+  font-size:14px;
+  color:rgba(0,0,0,0.45);
+}
+.pd-all-cell.is-empty{
+  align-items:center;
+  font-size:17px;
+  color:rgba(0,0,0,0.3);
+}
+
+/* ===== 孕期体重二级页（复刻线上） ===== */
+.pw2-today{
+  padding:12px 0 24px;
+  text-align:center;
+}
+.pw2-today b{
+  display:block;
+  font-size:17px;
+  line-height:1.3;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.pw2-today span{
+  display:block;
+  margin-top:12px;
+  font-size:17px;
+  line-height:1.3;
+  color:rgba(0,0,0,0.45);
+}
+.pw2-range-card{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.pw2-range-card p{
+  margin:0;
+  font-size:14px;
+  line-height:1.6;
+  color:rgba(0,0,0,0.6);
+}
+.pw2-growth-btn{
+  flex:0 0 auto;
+  height:28px;
+  padding:0 12px;
+  border:1px solid #ff4d88;
+  border-radius:80px;
+  background:#fff;
+  color:#ff4d88;
+  font-family:inherit;
+  font-size:12px;
+  cursor:pointer;
+}
+.pw2-curve-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.pw2-seg{
+  display:flex;
+  padding:2px;
+  border-radius:8px;
+  background:#f2f2f5;
+}
+.pw2-seg button{
+  height:24px;
+  padding:0 8px;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  font-family:inherit;
+  font-size:12px;
+  color:rgba(0,0,0,0.6);
+  cursor:pointer;
+}
+.pw2-seg button.is-active{
+  background:#fff;
+  color:rgba(0,0,0,0.8);
+}
+.pw2-chart{
+  margin-top:12px;
+  width:100%;
+}
+.pw2-chart svg{
+  display:block;
+}
+.pw2-y,
+.pw2-x{
+  font-size:12px;
+  fill:rgba(0,0,0,0.45);
+}
+.pw2-x.is-sel{
+  fill:rgba(0,0,0,0.8);
+}
+.pw2-val{
+  font-size:12px;
+  fill:rgba(0,0,0,0.6);
+}
+.pw2-val.is-sel{
+  font-size:17px;
+  font-weight:500;
+  fill:#00cc99;
+}
+.pw2-unit{
+  font-size:11px;
+  font-weight:400;
+}
+.pw2-legend{
+  display:flex;
+  justify-content:center;
+  gap:12px;
+  margin-top:4px;
+  font-size:12px;
+  color:rgba(0,0,0,0.6);
+}
+.pw2-legend span{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+.pw2-legend i{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+}
+.pw2-advice{
+  margin:12px 0 0;
+  font-size:15px;
+  line-height:1.47;
+  color:rgba(0,0,0,0.8);
+}
+.pd-disclaimer.is-left{
+  text-align:left;
+  padding:0 4px;
+}
+
+/* 所有记录 */
+.pw2-all-content{
+  padding:0 16px 16px;
+}
+.pw2-all-head,
+.pw2-all-row{
+  display:grid;
+  grid-template-columns:1.2fr 1fr 1fr;
+  align-items:center;
+}
+.pw2-all-head{
+  height:44px;
+}
+.pw2-all-head span{
+  text-align:center;
+  font-size:14px;
+  color:rgba(0,0,0,0.6);
+}
+.pw2-all-list{
+  margin:0;
+  padding:0 12px;
+  list-style:none;
+  border-radius:12px;
+  background:#fff;
+}
+.pw2-all-row{
+  min-height:91px;
+  border-bottom:0.5px solid rgba(0,0,0,0.08);
+}
+.pw2-all-row:last-child{
+  border-bottom:0;
+}
+.pw2-all-date{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  font-size:14px;
+  line-height:1.4;
+  color:rgba(0,0,0,0.45);
+  font-variant-numeric:tabular-nums;
+}
+.pw2-all-row b{
+  text-align:center;
+  font-size:17px;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+  font-variant-numeric:tabular-nums;
+}
+.pw2-all-bmi{
+  text-align:center;
+  font-size:17px;
+  color:rgba(0,0,0,0.45);
+}
+
+/* 增长表 */
+.pw2-growth-content{
+  padding:0 16px 24px;
+}
+.pw2-mascot-row{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:12px;
+}
+.pw2-mascot{
+  flex:0 0 72px;
+  width:72px;
+  height:72px;
+}
+.pw2-bubble{
+  flex:1 1 auto;
+  min-width:0;
+  padding:12px;
+  border-radius:12px;
+  background:#fff;
+}
+.pw2-bubble p{
+  margin:0;
+  font-size:14px;
+  line-height:1.6;
+  color:rgba(0,0,0,0.6);
+}
+.pw2-bubble b{
+  font-size:17px;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.pw2-table{
+  border-radius:12px;
+  background:#fff;
+  overflow:hidden;
+}
+.pw2-tr{
+  display:grid;
+  grid-template-columns:1.1fr 1fr 0.8fr 1.3fr;
+  align-items:center;
+  min-height:64px;
+  border-top:0.5px solid rgba(0,0,0,0.08);
+  text-align:center;
+  font-size:14px;
+  color:rgba(0,0,0,0.6);
+  font-variant-numeric:tabular-nums;
+}
+.pw2-tr.is-head{
+  min-height:56px;
+  border-top:0;
+  background:#fafafb;
+  font-size:14px;
+  line-height:1.3;
+  color:rgba(0,0,0,0.8);
+}
+.pw2-td-week b{
+  display:block;
+  font-size:14px;
+  font-weight:400;
+  color:rgba(0,0,0,0.6);
+}
+.pw2-td-week em{
+  display:block;
+  margin-top:2px;
+  font-style:normal;
+  font-size:12px;
+  color:rgba(0,0,0,0.45);
+}
+.pw2-td-kg{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  color:rgba(0,0,0,0.8);
+}
+.pw2-td-kg.is-low{color:#4f9bf5}
+.pw2-td-kg.is-high{color:#ffa62b}
+.pw2-td-kg svg{
+  width:12px;
+  height:12px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+/* ===== 孕期血糖：血糖表 / 血糖与饮食运动 / 所有记录 ===== */
+.pg2-sheet{
+  border-radius:8px;
+  overflow:hidden;
+  background:#fff;
+}
+.pg2-sheet-row{
+  display:grid;
+  grid-template-columns:40px repeat(8, minmax(0, 1fr));
+  align-items:center;
+  min-height:44px;
+  border-top:0.5px solid rgba(0,0,0,0.06);
+  text-align:center;
+  font-size:12px;
+  color:rgba(0,0,0,0.8);
+  font-variant-numeric:tabular-nums;
+}
+.pg2-sheet-row > span:first-child{
+  text-align:left;
+  padding-left:8px;
+}
+.pg2-sheet-row.is-head{
+  min-height:36px;
+  border-top:0;
+  background:#e6fbfb;
+  color:#0fb5b5;
+}
+.pg2-sheet-row .is-low{color:#4f9bf5}
+.pg2-sheet-row .is-high{color:#ff4d4d}
+.pg2-sheet-week{
+  min-height:20px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:11px;
+  color:#8fe0e0;
+  border-top:0.5px solid rgba(0,0,0,0.06);
+}
+.pg2-sheet-week::before,
+.pg2-sheet-week::after{
+  content:"";
+  border:4px solid transparent;
+  margin:0 6px;
+}
+.pg2-sheet-week::before{border-top-color:#b8ecec;border-bottom:0;margin-top:2px}
+.pg2-sheet-week::after{border-top-color:#b8ecec;border-bottom:0;margin-top:2px}
+
+.pg2-meal{
+  border-radius:8px;
+  overflow:hidden;
+  background:#fff;
+}
+.pg2-meal-head,
+.pg2-meal-day{
+  display:grid;
+  grid-template-columns:36px minmax(0, 1fr);
+}
+.pg2-meal-head{
+  min-height:44px;
+  align-items:center;
+  background:#e6fbfb;
+  font-size:12px;
+  color:#0fb5b5;
+  text-align:center;
+}
+.pg2-meal-head-main,
+.pg2-meal-row{
+  display:grid;
+  grid-template-columns:36px 68px minmax(0, 1fr) 52px;
+  align-items:stretch;
+}
+.pg2-meal-head-main{
+  align-items:center;
+}
+.pg2-meal-head-main > span{
+  text-align:center;
+}
+.pg2-meal-head .is-bg{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+.pg2-meal-head .is-bg em{
+  font-style:normal;
+}
+.pg2-meal-head .is-bg i{
+  display:flex;
+  width:100%;
+  font-style:normal;
+}
+.pg2-meal-head .is-bg u{
+  flex:1;
+  text-decoration:none;
+  font-size:11px;
+}
+.pg2-meal-day{
+  border-top:0.5px solid rgba(0,0,0,0.06);
+}
+.pg2-meal-date{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:12px;
+  color:rgba(0,0,0,0.8);
+  font-variant-numeric:tabular-nums;
+}
+.pg2-meal-row{
+  min-height:40px;
+  font-size:12px;
+  color:rgba(0,0,0,0.8);
+}
+.pg2-meal-row:nth-child(even){
+  background:#f1fcfc;
+}
+.pg2-meal-slot{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.pg2-meal-bg{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-variant-numeric:tabular-nums;
+}
+.pg2-meal-bg.is-pair b{
+  flex:1;
+  text-align:center;
+}
+.pg2-meal-bg b{
+  font-weight:400;
+}
+.pg2-meal-bg .is-low{color:#4f9bf5}
+.pg2-meal-bg .is-high{color:#ff4d4d}
+.pg2-meal-diet{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:2px;
+  padding:4px 4px;
+  min-width:0;
+  line-height:1.29;
+}
+.pg2-meal-sport{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  line-height:1.29;
+}
+.pg2-meal-sport em{
+  font-style:normal;
+  font-size:11px;
+  color:rgba(0,0,0,0.45);
+}
+
+.pg2-rec-card{
+  padding:12px;
+}
+.pg2-rec-title{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  margin:0 0 4px;
+  font-size:15px;
+  line-height:1.3;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.pg2-rec-title span{
+  font-size:12px;
+  font-weight:400;
+  color:rgba(0,0,0,0.45);
+}
+.pg2-rec-list{
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+.pg2-rec{
+  padding:12px 0;
+  border-top:0.5px solid rgba(0,0,0,0.08);
+}
+.pg2-rec:first-child{
+  border-top:0;
+}
+.pg2-rec-head{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.pg2-rec-slot{
+  font-size:15px;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.pg2-rec-time{
+  flex:1 1 auto;
+  font-size:12px;
+  color:rgba(0,0,0,0.45);
+  font-variant-numeric:tabular-nums;
+}
+.pg2-rec-head b{
+  font-size:17px;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+  font-variant-numeric:tabular-nums;
+}
+.pg2-rec-head b em{
+  margin-left:2px;
+  font-style:normal;
+  font-size:11px;
+  font-weight:400;
+  color:rgba(0,0,0,0.45);
+}
+.pg2-rec-head b.is-low{color:#4f9bf5}
+.pg2-rec-head b.is-high{color:#ff4d4d}
+.pg2-rec-head i{
+  padding:0 4px;
+  border-radius:4px;
+  font-style:normal;
+  font-size:11px;
+  line-height:18px;
+  color:#0fb5b5;
+  background:#e6fbfb;
+}
+.pg2-rec-head i.is-low{color:#4f9bf5;background:#e8f1fe}
+.pg2-rec-head i.is-high{color:#ff4d4d;background:#ffecec}
+.pg2-rec-note{
+  margin:4px 0 0;
+  font-size:13px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.6);
+}
+.pg2-rec-note i{
+  margin-right:8px;
+  font-style:normal;
+  color:rgba(0,0,0,0.45);
+}
+
+/* ===== 胎儿估重二级页（复刻线上） ===== */
+.ft2-hero{
+  text-align:center;
+}
+.ft2-pill{
+  display:inline-block;
+  height:32px;
+  padding:0 24px;
+  border-radius:80px;
+  background:#f2f2f5;
+  font-size:15px;
+  line-height:32px;
+  color:rgba(0,0,0,0.8);
+  font-variant-numeric:tabular-nums;
+}
+.ft2-hero h2{
+  margin:24px 0 0;
+  font-size:28px;
+  line-height:1.19;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.ft2-state{
+  margin:12px 0 0;
+  font-size:15px;
+  line-height:1.47;
+  color:rgba(0,0,0,0.8);
+}
+.ft2-state b{
+  font-weight:500;
+}
+.ft2-state b.is-low,
+.ft2-state b.is-high{color:#ff4d88}
+.ft2-state b.is-ok{color:#00cc99}
+.ft2-tip{
+  margin:24px 0 0;
+  text-align:left;
+  font-size:14px;
+  line-height:1.47;
+  color:rgba(0,0,0,0.45);
+}
+.ft2-grid{
+  margin-top:12px;
+  padding:12px 8px;
+  border-radius:8px;
+  background:#f7f7f9;
+}
+.ft2-grid-row{
+  display:grid;
+  grid-template-columns:76px repeat(4, minmax(0, 1fr));
+  align-items:center;
+  min-height:36px;
+  font-size:14px;
+  color:rgba(0,0,0,0.8);
+  font-variant-numeric:tabular-nums;
+}
+.ft2-grid-row.is-head{
+  color:rgba(0,0,0,0.6);
+}
+.ft2-grid-label{
+  justify-self:start;
+  padding:2px 8px;
+  border-radius:4px;
+  background:#ececf0;
+  font-size:12px;
+  color:rgba(0,0,0,0.6);
+}
+.ft2-note{
+  margin:12px 0 0;
+  text-align:left;
+  font-size:12px;
+  line-height:1.5;
+  color:rgba(0,0,0,0.45);
+}
+.ft2-curve-title{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.ft2-curve-icon{
+  display:grid;
+  place-items:center;
+  width:20px;
+  height:20px;
+  border-radius:4px;
+  background:#ff7aa6;
+}
+.ft2-curve-icon svg{
+  width:14px;
+  height:14px;
+  fill:none;
+  stroke:#fff;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.ft2-chips{
+  display:flex;
+  gap:6px;
+  margin-top:12px;
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+.ft2-chips::-webkit-scrollbar{display:none}
+.ft2-chips button{
+  flex:0 0 auto;
+  height:28px;
+  padding:0 10px;
+  border:0;
+  border-radius:80px;
+  background:#f2f2f5;
+  font-family:inherit;
+  font-size:14px;
+  color:rgba(0,0,0,0.6);
+  cursor:pointer;
+}
+.ft2-chips button.is-active{
+  background:rgba(255,77,136,0.12);
+  color:#ff4d88;
+}
+.ft2-std{
+  margin:8px 0 0;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.45);
+}
+.ft2-all-content{
+  padding:12px 16px 24px;
+}
+.ft2-rec{
+  margin-bottom:12px;
+  border-radius:12px;
+  background:#fff;
+  overflow:hidden;
+}
+.ft2-rec header{
+  display:flex;
+  align-items:center;
+  gap:16px;
+  padding:12px;
+  border-bottom:0.5px solid rgba(0,0,0,0.08);
+}
+.ft2-rec header b{
+  font-size:17px;
+  font-weight:400;
+  color:rgba(0,0,0,0.8);
+}
+.ft2-rec header span{
+  font-size:17px;
+  color:#ff4d88;
+}
+.ft2-rec-grid{
+  display:grid;
+  grid-template-columns:repeat(4, minmax(0, 1fr));
+  gap:4px;
+  margin:12px;
+  padding:12px;
+  border-radius:8px;
+  background:#f7f7f9;
+}
+.ft2-rec-grid span{
+  display:block;
+  font-size:13px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.45);
+  white-space:nowrap;
+}
+.ft2-rec-grid p{
+  margin:8px 0 0;
+  font-size:17px;
+  color:rgba(0,0,0,0.8);
+  font-variant-numeric:tabular-nums;
+}
+.ft2-rec-grid em{
+  font-style:normal;
+  font-size:14px;
+  color:rgba(0,0,0,0.45);
+}
+.pg2-full-card{
+  padding:12px;
+}
