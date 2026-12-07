@@ -20457,17 +20457,23 @@
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  width:24px;
+  min-width:28px;
   height:24px;
-  border-radius:50%;
+  padding:0 4px;
+  border-radius:12px;
   font-style:normal;
-  font-size:12px;
+  font-size:11px;
   line-height:1;
+  box-sizing:border-box;
 }
 .ov-strip-chip.is-weak{background:#FCE6EF;color:#E0386F}
 .ov-strip-chip.is-pos{background:#F9C4D8;color:#D0306A}
 .ov-strip-chip.is-strong{background:#E0386F;color:#fff;font-weight:500}
-.ov-strip-chip.is-none{background:#f2f2f5;color:rgba(0,0,0,0.3)}
+.ov-strip-chip.is-empty{
+  min-width:28px;
+  background:transparent;
+  color:transparent;
+}
 
 /* 怀孕回顾：产检单 L1 图标 */
 .review-overview-icon.is-preg-checkup{background:#FDE7EF}
@@ -20607,4 +20613,234 @@
   font-size:14px;
   line-height:1.29;
   color:rgba(0,0,0,0.8);
+}
+
+/* 排卵试纸：记录可点进识别结果 */
+.ov-strip-record.is-actionable{
+  cursor:pointer;
+}
+.ov-strip-record.is-actionable:active .ov-strip-record-strip{
+  opacity:0.88;
+}
+
+/* 试纸识别结果页（含底部保存） */
+.review-cycle-detail.is-fullscreen-detail:has(.ov-result-footer){
+  display:flex;
+  flex-direction:column;
+}
+.ov-result-content{
+  flex:1;
+  min-height:0;
+  padding:12px 16px 12px;
+  background:#f2f2f5;
+}
+.ov-result-delete{
+  color:#ff4d4d;
+}
+.ov-result-card{
+  padding:16px;
+  border-radius:12px;
+  background:#fff;
+}
+.ov-result-photo-wrap{
+  position:relative;
+  margin-bottom:20px;
+}
+.ov-result-photo{
+  position:relative;
+  height:64px;
+  overflow:hidden;
+  border-radius:8px;
+  background:#EFEBE6;
+}
+.ov-result-photo-block{
+  position:absolute;
+  left:8%;
+  top:0;
+  bottom:0;
+  width:40px;
+  background:#A7B9CF;
+}
+.ov-result-photo em{
+  position:absolute;
+  left:40%;
+  top:50%;
+  transform:translateY(-50%);
+  font-style:normal;
+  font-size:14px;
+  line-height:1;
+  letter-spacing:0.04em;
+  color:rgba(0,0,0,0.35);
+  font-weight:500;
+}
+.ov-result-photo-line{
+  position:absolute;
+  top:50%;
+  width:5px;
+  height:38px;
+  margin-top:-19px;
+  border-radius:2px;
+  background:#C4607F;
+}
+.ov-result-photo-line.is-test{
+  right:30%;
+  opacity:var(--ov-test-alpha, 0.5);
+}
+.ov-result-photo-line.is-control{
+  right:16%;
+  opacity:0.85;
+}
+.ov-result-legend{
+  position:absolute;
+  right:8px;
+  top:50%;
+  z-index:2;
+  transform:translateY(-50%);
+  padding:8px 10px;
+  border-radius:8px;
+  background:#fff;
+  box-shadow:0 0 0 0.5px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.08);
+  font-size:11px;
+  line-height:1.45;
+  color:rgba(0,0,0,0.8);
+}
+.ov-result-legend::before{
+  content:"";
+  position:absolute;
+  left:-5px;
+  top:50%;
+  width:10px;
+  height:10px;
+  margin-top:-5px;
+  background:#fff;
+  transform:rotate(45deg);
+  box-shadow:-0.5px 0.5px 0 rgba(0,0,0,0.04);
+}
+.ov-result-legend span{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  white-space:nowrap;
+}
+.ov-result-legend i{
+  width:3px;
+  height:12px;
+  border-radius:1px;
+  background:#C4607F;
+}
+.ov-result-legend i.is-t{opacity:0.45}
+.ov-result-legend i.is-c{opacity:0.9}
+.ov-result-slider{
+  margin-top:4px;
+  touch-action:none;
+  cursor:pointer;
+  font-family:"PingFang SC", -apple-system, sans-serif;
+}
+.ov-result-slider-track{
+  position:relative;
+  height:12px;
+  border-radius:6px;
+  background:linear-gradient(90deg, #fff7f9 0%, #F7A8C3 32%, #FF4D88 68%, #E0386F 100%);
+}
+.ov-result-slider-thumb{
+  position:absolute;
+  top:50%;
+  width:22px;
+  height:22px;
+  margin-left:-11px;
+  margin-top:-11px;
+  border-radius:50%;
+  background:#fff;
+  box-shadow:0 0 0 0.5px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.12);
+}
+.ov-result-slider-labels{
+  display:grid;
+  grid-template-columns:repeat(8, minmax(0, 1fr));
+  gap:2px;
+  margin-top:8px;
+  text-align:center;
+  font-size:11px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.45);
+}
+.ov-result-slider-labels .is-active{
+  color:rgba(0,0,0,0.8);
+  font-weight:500;
+}
+.ov-result-summary{
+  margin:16px 0 0;
+  text-align:center;
+  font-size:17px;
+  line-height:1.47;
+  color:rgba(0,0,0,0.8);
+}
+.ov-result-summary b{
+  font-weight:500;
+}
+.ov-result-hint{
+  margin:4px 0 0;
+  text-align:center;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.45);
+}
+.ov-result-time{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  margin-top:12px;
+  padding:16px;
+  border:none;
+  border-radius:12px;
+  background:#fff;
+  font-family:"PingFang SC", -apple-system, sans-serif;
+  text-align:left;
+  cursor:pointer;
+}
+.ov-result-time span{
+  flex:none;
+  font-size:17px;
+  line-height:1.47;
+  color:rgba(0,0,0,0.8);
+}
+.ov-result-time em{
+  flex:1;
+  min-width:0;
+  font-style:normal;
+  font-size:17px;
+  line-height:1.47;
+  color:rgba(0,0,0,0.6);
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.ov-result-time svg{
+  flex:none;
+  width:16px;
+  height:16px;
+  stroke:rgba(0,0,0,0.3);
+  fill:none;
+}
+.ov-result-footer{
+  flex:none;
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background:#fff;
+}
+.ov-result-save{
+  display:block;
+  width:100%;
+  height:40px;
+  border:none;
+  border-radius:80px;
+  background:#ff4d88;
+  color:#fff;
+  font-family:"PingFang SC", -apple-system, sans-serif;
+  font-size:17px;
+  font-weight:500;
+  line-height:40px;
+  text-align:center;
+  cursor:pointer;
+}
+.ov-result-save:active{
+  opacity:0.85;
 }

@@ -990,12 +990,12 @@ function WeightPeriodOverviewCard({phase='none', sample=false, onOpenWeight, goa
         onClick={onOpenWeight}
         onKeyDown={handleKeyDown}
         aria-label={isKeep
-          ? ('体重，保持状态' + (keepStatus?.label || ''))
-          : ('体重，累计减重' + totLost + '公斤')}
+          ? ('体重管理，保持状态' + (keepStatus?.label || ''))
+          : ('体重管理，累计减重' + totLost + '公斤')}
       >
         <header className="review-overview-head">
           <span className="review-overview-icon is-weight" aria-hidden="true"><ReviewScaleIcon/></span>
-          <h2>体重</h2>
+          <h2>体重管理</h2>
           <span className="review-overview-chevron" aria-hidden="true"><ReviewChevron/></span>
         </header>
         <div className={'review-overview-sample-body' + (sample ? ' is-sample-body' : '')}>
@@ -1017,7 +1017,7 @@ function WeightPeriodOverviewCard({phase='none', sample=false, onOpenWeight, goa
 
   return (
     <ReviewOverviewCard
-      title="体重"
+      title="体重管理"
       iconClass="is-weight"
       icon={<ReviewScaleIcon/>}
       trendPrefix="近7天趋势"
@@ -4455,8 +4455,8 @@ function ovStripModel(cycle){
   const days = cycle.window.map(w=>({...w, lh:maxByDate[w.date] || 0}));
   const latest = cycle.records[cycle.records.length - 1];
   const peak = cycle.records.reduce((m, r)=>Math.max(m, r.lh), 0);
-  // 记录列表倒序：最新的在最上面
-  const ordered = cycle.records.slice().reverse();
+  // 记录列表正序：最早的在上，最新的在下（详情页 / 所有记录页共用）
+  const ordered = cycle.records.slice();
   const rows = ordered.map((r, i)=>{
     const showDate = i === 0 || ordered[i - 1].date !== r.date;
     return {...r, showDate, love: showDate ? ((cycle.loves || {})[r.date] || null) : null};
@@ -4488,7 +4488,7 @@ function OvulationStripMiniChart({days}){
 }
 
 /** 一级页右侧：最近 6 天的检测结果（弱/阳/强/未测），最近一次强阳高亮并在顶部标注 */
-const OV_STRIP_CHIP_TEXT = {weak:'弱', pos:'阳', strong:'强'};
+const OV_STRIP_CHIP_TEXT = {weak:'弱阳', pos:'阳', strong:'强阳'};
 function ovStripLastStrongDate(cycle){
   const strongs = cycle.records.filter(r=>ovStripLevel(r.lh) === 'strong');
   return strongs.length ? strongs[strongs.length - 1].date : null;
@@ -4505,10 +4505,11 @@ function OvulationStripRecentChart({cycle}){
       <div className="ov-strip-recent-row">
         {days.map(d=>{
           const selected = d.date === lastStrong;
-          const level = d.level || 'none';
           return (
             <div key={d.date} className={'ov-strip-recent-day' + (selected ? ' is-selected' : '')}>
-              <i className={'ov-strip-chip is-' + level}>{d.level ? OV_STRIP_CHIP_TEXT[d.level] : '—'}</i>
+              {d.level
+                ? <i className={'ov-strip-chip is-' + d.level}>{OV_STRIP_CHIP_TEXT[d.level]}</i>
+                : <i className="ov-strip-chip is-empty" aria-hidden="true"/>}
               <span>{d.dayNum}</span>
             </div>
           );
@@ -4649,13 +4650,51 @@ function OvulationStripChart({days, showCycleRow=true, loveDates=null, phases=nu
   );
 }
 
-function OvulationStripRecords({rows, showLove=true}){
+/* 试纸识别结果页滑块刻度（与实机一致：阴 / 弱阳 / 阳 / 强阳） */
+const OV_STRIP_SLIDER = [
+  {lh:0, label:'阴'},
+  {lh:10, label:'弱阳'},
+  {lh:20, label:'弱阳'},
+  {lh:25, label:'弱阳'},
+  {lh:35, label:'弱阳'},
+  {lh:45, label:'阳'},
+  {lh:65, label:'强阳'},
+  {lh:75, label:'强阳'},
+];
+function ovStripSliderIndex(lh){
+  let best = 0;
+  let dist = Infinity;
+  OV_STRIP_SLIDER.forEach((step, i)=>{
+    const d = Math.abs(step.lh - lh);
+    if(d < dist){ dist = d; best = i; }
+  });
+  return best;
+}
+function ovStripFullTime(date, time){
+  const [m, d] = date.split('/');
+  return '2026年' + Number(m) + '月' + Number(d) + '日 ' + time;
+}
+function ovStripTestAlpha(lh){
+  if(lh <= 0) return 0.08;
+  if(lh >= 75) return 0.95;
+  return Math.min(0.95, 0.12 + lh / 75 * 0.83);
+}
+
+function OvulationStripRecords({rows, showLove=true, onOpenRecord}){
   return (
     <div className="ov-strip-records">
       {rows.map((row, index)=>{
         const level = OV_STRIP_LEVELS[ovStripLevel(row.lh)];
+        const canOpen = typeof onOpenRecord === 'function';
         return (
-          <div className={'ov-strip-record' + (showLove ? '' : ' is-no-love')} key={row.date + '-' + row.time + '-' + index}>
+          <div
+            className={'ov-strip-record' + (showLove ? '' : ' is-no-love') + (canOpen ? ' is-actionable' : '')}
+            key={row.date + '-' + row.time + '-' + index}
+            role={canOpen ? 'button' : undefined}
+            tabIndex={canOpen ? 0 : undefined}
+            onClick={canOpen ? ()=>onOpenRecord(row) : undefined}
+            onKeyDown={canOpen ? (e)=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); onOpenRecord(row); } } : undefined}
+          >
             <div className="ov-strip-record-meta">
               {row.showDate ? (<><b>{row.date}</b><span>第{row.day}天</span></>) : null}
             </div>
@@ -4688,9 +4727,113 @@ function OvulationStripRecords({rows, showLove=true}){
   );
 }
 
-function OvulationStripAllRecordsPage({open, onClose}){
+/** 试纸识别结果：有删除、无底部保存 */
+function OvulationStripResultPage({open, record, onClose}){
+  const [idx, setIdx] = React.useState(0);
+  React.useEffect(()=>{
+    if(open && record) setIdx(ovStripSliderIndex(record.lh));
+  }, [open, record]);
   React.useEffect(()=>{
     if(!open) return undefined;
+    const handleKeyDown = event=>{ if(event.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', handleKeyDown);
+    return ()=>document.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
+  const step = OV_STRIP_SLIDER[idx] || OV_STRIP_SLIDER[0];
+  const pct = idx / (OV_STRIP_SLIDER.length - 1) * 100;
+  const trackRef = React.useRef(null);
+  const pickFromClientX = clientX=>{
+    const el = trackRef.current;
+    if(!el) return;
+    const rect = el.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+    setIdx(Math.round(ratio * (OV_STRIP_SLIDER.length - 1)));
+  };
+  return (
+    <section
+      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label="试纸识别结果"
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <span className="review-detail-title">试纸识别结果</span>
+        <button type="button" className="review-detail-all-records ov-result-delete" onClick={onClose}>删除</button>
+      </div>
+      <div className="review-detail-content ov-result-content">
+        <section className="ov-result-card" aria-label="识别结果">
+          <div className="ov-result-photo-wrap">
+            <div
+              className="ov-result-photo"
+              style={{'--ov-test-alpha':ovStripTestAlpha(step.lh)}}
+              aria-hidden="true"
+            >
+              <i className="ov-result-photo-block"/>
+              <em>MAX</em>
+              <i className="ov-result-photo-line is-test"/>
+              <i className="ov-result-photo-line is-control"/>
+            </div>
+            <div className="ov-result-legend" aria-hidden="true">
+              <span><i className="is-t"/>检测线 T</span>
+              <span><i className="is-c"/>对照线 C</span>
+            </div>
+          </div>
+          <div
+            className="ov-result-slider"
+            ref={trackRef}
+            onClick={e=>pickFromClientX(e.clientX)}
+            onPointerDown={e=>{
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+              pickFromClientX(e.clientX);
+            }}
+            onPointerMove={e=>{ if(e.buttons === 1) pickFromClientX(e.clientX); }}
+            role="slider"
+            aria-valuemin={0}
+            aria-valuemax={OV_STRIP_SLIDER.length - 1}
+            aria-valuenow={idx}
+            aria-valuetext={step.label + ' LH' + step.lh}
+            tabIndex={0}
+            onKeyDown={e=>{
+              if(e.key === 'ArrowLeft'){ e.preventDefault(); setIdx(v=>Math.max(0, v - 1)); }
+              if(e.key === 'ArrowRight'){ e.preventDefault(); setIdx(v=>Math.min(OV_STRIP_SLIDER.length - 1, v + 1)); }
+            }}
+          >
+            <div className="ov-result-slider-track">
+              <i className="ov-result-slider-thumb" style={{left:pct + '%'}}/>
+            </div>
+            <div className="ov-result-slider-labels">
+              {OV_STRIP_SLIDER.map((s, i)=>(
+                <span key={s.lh + '-' + i} className={i === idx ? 'is-active' : ''}>
+                  {s.label}<br/>LH{s.lh}
+                </span>
+              ))}
+            </div>
+          </div>
+          <p className="ov-result-summary">识别结果：<b>{step.label} LH{step.lh}</b></p>
+          <p className="ov-result-hint">若识别有误，可拖拽滑块进行修改</p>
+        </section>
+        <button type="button" className="ov-result-time" aria-label="测试时间">
+          <span>测试时间</span>
+          <em>{record ? ovStripFullTime(record.date, record.time) : ''}</em>
+          <ReviewChevron/>
+        </button>
+      </div>
+      <div className="ov-result-footer">
+        <button type="button" className="ov-result-save" onClick={onClose}>保存</button>
+      </div>
+    </section>
+  );
+}
+
+function OvulationStripAllRecordsPage({open, onClose}){
+  const [result, setResult] = React.useState(null);
+  React.useEffect(()=>{
+    if(!open){
+      setResult(null);
+      return undefined;
+    }
     const handleKeyDown = event=>{ if(event.key === 'Escape') onClose(); };
     document.addEventListener('keydown', handleKeyDown);
     return ()=>document.removeEventListener('keydown', handleKeyDown);
@@ -4705,6 +4848,7 @@ function OvulationStripAllRecordsPage({open, onClose}){
     }))
   ), []);
   return (
+    <>
     <section
       className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
       aria-hidden={!open}
@@ -4722,14 +4866,16 @@ function OvulationStripAllRecordsPage({open, onClose}){
             <section className="review-detail-card ov-all-photo-card" key={group.key} aria-label={group.label + '试纸照片'}>
               <header className="ov-all-photo-head">
                 <b>{group.label === '当前周期' ? '当前周期' : group.label}</b>
-                <span>{group.rangeText} · 共{group.count}张</span>
+                <span>{group.rangeText} · 共{group.count}条</span>
               </header>
-              <OvulationStripRecords rows={group.rows} showLove={false}/>
+              <OvulationStripRecords rows={group.rows} onOpenRecord={setResult}/>
             </section>
           ))}
         </div>
       </div>
     </section>
+    <OvulationStripResultPage open={open && !!result} record={result} onClose={()=>setResult(null)}/>
+    </>
   );
 }
 
@@ -4744,10 +4890,14 @@ function ovStripReading(cycle, model){
 function OvulationStripDetailPage({open, onClose, onOpenGolden}){
   const [cycleKey, setCycleKey] = React.useState('current');
   const [allOpen, setAllOpen] = React.useState(false);
+  const [result, setResult] = React.useState(null);
   const contentRef = React.useRef(null);
   React.useEffect(()=>{
     if(open) setCycleKey('current');
-    else setAllOpen(false);
+    else {
+      setAllOpen(false);
+      setResult(null);
+    }
   }, [open]);
   React.useLayoutEffect(()=>{
     const scroller = contentRef.current;
@@ -4791,7 +4941,7 @@ function OvulationStripDetailPage({open, onClose, onOpenGolden}){
             icon={<ReviewOvulationStripIcon/>}
             title="LH趋势"
           >
-            <OvulationStripRecords rows={model.rows}/>
+            <OvulationStripRecords rows={model.rows} onOpenRecord={setResult}/>
             <div className="review-love-insight">{ovStripReading(cycle, model)}</div>
           </ReviewDetailSectionCard>
           <section className="review-detail-card ov-strip-banner" aria-label="查看详细排卵分析">
@@ -4808,6 +4958,7 @@ function OvulationStripDetailPage({open, onClose, onOpenGolden}){
       </div>
     </section>
     <OvulationStripAllRecordsPage open={open && allOpen} onClose={()=>setAllOpen(false)}/>
+    <OvulationStripResultPage open={open && !!result} record={result} onClose={()=>setResult(null)}/>
     </>
   );
 }
@@ -9419,13 +9570,13 @@ function WeightDetailPage({open, onClose, planGuidePhase='none', onCreatePlan, o
     <section
       className={'review-cycle-detail is-fullscreen-detail review-weight-detail-page' + (open ? ' is-open' : '') + (nestedOpen ? ' is-timeline-open' : '')}
       aria-hidden={!open}
-      aria-label="体重详情"
+      aria-label="体重管理详情"
     >
       <div className="review-detail-nav">
         <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
           <ReviewBackIcon/>
         </button>
-        <span className="review-detail-title">体重</span>
+        <span className="review-detail-title">体重管理</span>
         <button type="button" className="review-detail-all-records" onClick={()=>setAllRecordsOpen(true)}>所有记录</button>
       </div>
       <div className="review-detail-content review-mood-detail-content">
