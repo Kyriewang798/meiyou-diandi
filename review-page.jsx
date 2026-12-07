@@ -6415,13 +6415,13 @@ const PG_SLOTS = [
 
 /* 近7天明细（示例数据）：空腹 / 早餐餐后2小时 / 午餐前后 / 晚餐前后 */
 const PG_WEEK_DAYS = [
-  {title:'今天 · 12月2日', fast:4.5, bf:{v:6.2, foods:['鸡蛋','牛奶','全麦面包'], sport:null}, lunch:{pre:4.8, post:5.9, foods:['白米饭','鸡蛋','西兰花'], sport:{name:'散步', min:20}}, dinner:null},
-  {title:'昨天 · 12月1日', fast:4.8, bf:{v:6.7, foods:['白面包','鸡蛋'], sport:null}, lunch:{pre:5.2, post:7.0, foods:['白面条','牛肉','西红柿'], sport:{name:'散步', min:15}}, dinner:{pre:5.3, post:6.8, foods:['牛肉','西兰花'], sport:null}},
-  {title:'11月30日 · 周一', fast:4.9, bf:{v:6.5, foods:['牛奶','燕麦'], sport:null}, lunch:{pre:5.0, post:7.2, foods:['白面条','鸡蛋'], sport:{name:'散步', min:40}}, dinner:{pre:5.2, post:6.6, foods:['菠菜','黄瓜','豆腐'], sport:null}},
+  {title:'今天 · 12月2日', fast:4.5, bf:{v:6.2, foods:['鸡蛋','牛奶','全麦面包'], sport:null}, lunch:{pre:4.8, post:5.9, foodsPre:['酸奶'], foods:['白米饭','鸡蛋','西兰花'], sportPre:{name:'散步', min:10}, sport:{name:'散步', min:20}}, dinner:null},
+  {title:'昨天 · 12月1日', fast:4.8, bf:{v:6.7, foods:['白面包','鸡蛋'], sport:null}, lunch:{pre:5.2, post:7.0, foodsPre:['苹果'], foods:['白面条','牛肉','西红柿'], sport:{name:'散步', min:15}}, dinner:{pre:5.3, post:6.8, foodsPre:['牛奶'], foods:['牛肉','西兰花'], sportPre:{name:'散步', min:10}, sport:null}},
+  {title:'11月30日 · 周一', fast:4.9, bf:{v:6.5, foods:['牛奶','燕麦'], sport:null}, lunch:{pre:5.0, post:7.2, foods:['白面条','鸡蛋'], sport:{name:'散步', min:40}}, dinner:{pre:5.2, post:6.6, foodsPre:['黄瓜'], foods:['菠菜','黄瓜','豆腐'], sport:null}},
   {title:'11月29日 · 周日', fast:5.2, bf:{v:7.4, foods:['鸡蛋','牛奶'], sport:null}, lunch:{pre:5.3, post:6.9, foods:['牛肉','鸡蛋','豆腐','菠菜','黄瓜','西兰花','酸奶'], sport:null}, dinner:null},
-  {title:'11月28日 · 周六', fast:4.7, bf:{v:6.9, foods:['牛奶','燕麦'], sport:null}, lunch:{pre:5.0, post:7.0, foods:null, sport:{name:'散步', min:30}}, dinner:{pre:5.4, post:6.7, foods:['鸡肉','土豆','胡萝卜'], sport:null}},
+  {title:'11月28日 · 周六', fast:4.7, bf:{v:6.9, foods:['牛奶','燕麦'], sport:null}, lunch:{pre:5.0, post:7.0, foods:null, sport:{name:'散步', min:30}}, dinner:{pre:5.4, post:6.7, foodsPre:['坚果'], foods:['鸡肉','土豆','胡萝卜'], sportPre:{name:'散步', min:8}, sport:null}},
   {title:'11月27日 · 周五', fast:5.0, bf:{v:6.6, foods:['白面包','酸奶'], sport:null}, lunch:{pre:5.1, post:7.1, foods:['南瓜','小米粥','菠菜','豆腐'], sport:null}, dinner:null},
-  {title:'11月26日 · 周四', fast:4.8, bf:{v:6.3, foods:['鸡蛋','牛奶'], sport:null}, lunch:{pre:4.9, post:6.8, foods:['鸡肉','鸡蛋','西兰花','菠菜','豆腐','燕麦'], sport:{name:'瑜伽', min:20}}, dinner:{pre:5.0, post:6.5, foods:['生菜','鸡蛋'], sport:null}},
+  {title:'11月26日 · 周四', fast:4.8, bf:{v:6.3, foods:['鸡蛋','牛奶'], sport:null}, lunch:{pre:4.9, post:6.8, foodsPre:['香蕉'], foods:['鸡肉','鸡蛋','西兰花','菠菜','豆腐','燕麦'], sport:{name:'瑜伽', min:20}}, dinner:{pre:5.0, post:6.5, foods:['生菜','鸡蛋'], sport:null}},
 ];
 
 /* 7 天每条记录的「达标」规则（示意）：空腹/餐前 ≤5.3，餐后 ≤7.0 */
@@ -6441,6 +6441,8 @@ const PG_7_STATS = {
   days: PG_WEEK_DAYS.length,
   rate: (PG_7_RECS.filter(r=>r.v <= r.lim).length / PG_7_RECS.length * 100).toFixed(1) + '%',
 };
+/* 近 7 天日期范围（与 demo 锚点 12/2 对齐） */
+const PG_7_RANGE = '11/26-12/2';
 
 /* 7 天按时段排列的值：凌晨、空腹、早后、午前、午后、晚前、晚后、睡前 */
 function pgDayVals(day){
@@ -6616,7 +6618,14 @@ function pgGenDay(i){
   const r = k=>pgRand(i * 17 + k);
   const food = k=>PG_FOOD_POOL[Math.floor(r(k) * PG_FOOD_POOL.length)];
   const sport = k=>(r(k) > 0.62 ? PG_SPORT_POOL[Math.floor(r(k + 50) * PG_SPORT_POOL.length)] : null);
-  const meal = (k, hasPre)=>({pre:pgJit(5.0, i * 9 + k, 0.8), post:pgJit(6.5, i * 9 + k + 1, 1.2), foods:food(k), sport:sport(k + 3)});
+  const meal = (k)=>({
+    pre:pgJit(5.0, i * 9 + k, 0.8),
+    post:pgJit(6.5, i * 9 + k + 1, 1.2),
+    foodsPre:r(k + 20) > 0.55 ? food(k + 5) : null,
+    foods:food(k),
+    sportPre:r(k + 30) > 0.7 ? sport(k + 8) : null,
+    sport:sport(k + 3),
+  });
   return {
     title:'d' + i,
     fast:r(1) > 0.08 ? pgJit(4.8, i * 9, 0.8) : null,
@@ -6674,28 +6683,48 @@ function PgGlucoseTable({n=7}){
   );
 }
 
-/* 血糖与饮食运动：日期 | 时段 | 血糖(餐前/餐后) | 饮食 | 运动 */
+/* 血糖与饮食运动：日期 | 时段 | 血糖(餐前/餐后) | 饮食 | 运动
+   饮食/运动按截图：午餐/晚餐拆成「餐前：」「餐后：」两行文案 */
+function pgFoodText(foods){ return foods && foods.length ? foods.join('、') : null; }
+function pgSportText(sport){ return sport ? (sport.name + ' ' + sport.min + '分钟') : null; }
 function pgMealRows(d){
   const meal = (label, m)=>({
     label,
     pair:m ? [m.pre, m.post] : null,
-    foods:m ? m.foods : null,
-    sport:m ? m.sport : null,
+    dietPre:m ? pgFoodText(m.foodsPre) : null,
+    dietPost:m ? pgFoodText(m.foods) : null,
+    sportPre:m ? pgSportText(m.sportPre) : null,
+    sportPost:m ? pgSportText(m.sport) : null,
   });
   return [
     {label:'凌晨', single:null},
     {label:'空腹', single:d.fast != null ? d.fast : null, lim:5.3},
-    {label:'早餐', single:d.bf ? d.bf.v : null, lim:7.0, foods:d.bf ? d.bf.foods : null, sport:d.bf ? d.bf.sport : null},
+    {label:'早餐', single:d.bf ? d.bf.v : null, lim:7.0, dietPost:d.bf ? pgFoodText(d.bf.foods) : null, sportPost:d.bf ? pgSportText(d.bf.sport) : null},
     meal('午餐', d.lunch),
     meal('晚餐', d.dinner),
     {label:'睡前', single:null},
   ];
 }
+function PgMealNoteLines({label, pair, preText, postText}){
+  if(pair){
+    const lines = [];
+    if(preText) lines.push(label + '前：' + preText);
+    if(postText) lines.push(label + '后：' + postText);
+    if(!lines.length) return <span className="pg2-meal-notes"/>;
+    return (
+      <span className="pg2-meal-notes">
+        {lines.map(line=><span key={line}>{line}</span>)}
+      </span>
+    );
+  }
+  if(!postText && !preText) return <span className="pg2-meal-notes"/>;
+  return <span className="pg2-meal-notes"><span>{postText || preText}</span></span>;
+}
 
-function PgDietSport({n=7}){
+function PgDietSport({n=7, landscape=false}){
   const val = (v, lim)=>(v != null ? <b className={'is-' + pgState(v, lim)}>{v.toFixed(1)}</b> : <b/>);
   return (
-    <div className="pg2-meal" role="table" aria-label="血糖与饮食运动">
+    <div className={'pg2-meal' + (landscape ? ' is-landscape' : '')} role="table" aria-label="血糖与饮食运动">
       <div className="pg2-meal-head" role="row">
         <span>日期</span>
         <div className="pg2-meal-head-main">
@@ -6709,26 +6738,16 @@ function PgDietSport({n=7}){
         <div className="pg2-meal-day" role="rowgroup" key={di}>
           <span className="pg2-meal-date">{pgDateStr(di)}</span>
           <div className="pg2-meal-rows">
-            {pgMealRows(d).map(r=>{
-              const gi = r.foods ? pgGiSplit(r.foods) : null;
-              return (
-                <div className="pg2-meal-row" role="row" key={r.label}>
-                  <span className="pg2-meal-slot">{r.label}</span>
-                  <span className={'pg2-meal-bg' + (r.pair ? ' is-pair' : '')}>
-                    {r.pair ? (<>{val(r.pair[0], 5.3)}{val(r.pair[1], 7.0)}</>) : val(r.single, r.lim)}
-                  </span>
-                  <span className="pg2-meal-diet">
-                    {gi ? (
-                      <>
-                        {gi.low.length ? <span className="pg-gi-line is-low"><i>低GI</i>{gi.low.join('、')}</span> : null}
-                        {gi.high.length ? <span className="pg-gi-line is-high"><i>高GI</i>{gi.high.join('、')}</span> : null}
-                      </>
-                    ) : null}
-                  </span>
-                  <span className="pg2-meal-sport">{r.sport ? (<>{r.sport.name}<em>{r.sport.min}分钟</em></>) : null}</span>
-                </div>
-              );
-            })}
+            {pgMealRows(d).map(r=>(
+              <div className="pg2-meal-row" role="row" key={r.label}>
+                <span className="pg2-meal-slot">{r.label}</span>
+                <span className={'pg2-meal-bg' + (r.pair ? ' is-pair' : '')}>
+                  {r.pair ? (<>{val(r.pair[0], 5.3)}{val(r.pair[1], 7.0)}</>) : val(r.single, r.lim)}
+                </span>
+                <PgMealNoteLines label={r.label} pair={!!r.pair} preText={r.dietPre} postText={r.dietPost}/>
+                <PgMealNoteLines label={r.label} pair={!!r.pair} preText={r.sportPre} postText={r.sportPost}/>
+              </div>
+            ))}
           </div>
         </div>
       ))}
@@ -6736,8 +6755,16 @@ function PgDietSport({n=7}){
   );
 }
 
-/* 所有记录：逐条记录，含时段、时间、数值、饮食备注、运动备注 */
+/* 所有记录：按日期分组的列表（血糖 / 饮食记录 Tab + 表格视图） */
 const PG_SLOT_TIME = {'空腹':[7, 10], '早餐后':[9, 35], '午餐前':[11, 50], '午餐后':[14, 5], '晚餐前':[17, 50], '晚餐后':[20, 10]};
+const PG_SLOT_LABEL = {
+  '空腹':'空腹',
+  '早餐后':'早餐后2小时',
+  '午餐前':'午餐前',
+  '午餐后':'午餐后2小时',
+  '晚餐前':'晚餐前',
+  '晚餐后':'晚餐后2小时',
+};
 function pgTime(slot, di){
   const [h, m] = PG_SLOT_TIME[slot];
   const mm = m + (di * 3) % 9;
@@ -6745,16 +6772,98 @@ function pgTime(slot, di){
 }
 function pgDayLog(day, di){
   const out = [];
-  const push = (slot, v, lim, foods, sport)=>out.push({slot, time:pgTime(slot, di), v, lim, foods, sport});
+  const push = (slot, v, lim, foods, sport)=>out.push({
+    slot,
+    label:PG_SLOT_LABEL[slot] || slot,
+    time:pgTime(slot, di),
+    v,
+    lim,
+    foods:foods && foods.length ? foods : null,
+    sport:sport || null,
+  });
   if(day.fast != null) push('空腹', day.fast, 5.3, null, null);
   if(day.bf) push('早餐后', day.bf.v, 7.0, day.bf.foods, day.bf.sport);
-  if(day.lunch){ push('午餐前', day.lunch.pre, 5.3, null, null); push('午餐后', day.lunch.post, 7.0, day.lunch.foods, day.lunch.sport); }
-  if(day.dinner){ push('晚餐前', day.dinner.pre, 5.3, null, null); push('晚餐后', day.dinner.post, 7.0, day.dinner.foods, day.dinner.sport); }
-  return out.reverse();
+  if(day.lunch){
+    push('午餐前', day.lunch.pre, 5.3, day.lunch.foodsPre, day.lunch.sportPre);
+    push('午餐后', day.lunch.post, 7.0, day.lunch.foods, day.lunch.sport);
+  }
+  if(day.dinner){
+    push('晚餐前', day.dinner.pre, 5.3, day.dinner.foodsPre, day.dinner.sportPre);
+    push('晚餐后', day.dinner.post, 7.0, day.dinner.foods, day.dinner.sport);
+  }
+  return out;
 }
-const PG_STATE_TEXT = {low:'偏低', ok:'正常', high:'偏高'};
+function pgListDateTitle(i){
+  const t = new Date((PG_TODAY_DAY - i) * PREG_W_DAY_MS);
+  const y = t.getUTCFullYear();
+  const m = t.getUTCMonth() + 1;
+  const d = t.getUTCDate();
+  return y === 2026 ? (m + '月' + d + '日') : (y + '年' + m + '月' + d + '日');
+}
+
+/* 血糖趋势图下方分析文案：固定展示，不随日期点击切换 */
+const PG_INSIGHT_SLOT = {
+  '空腹':'空腹',
+  '早餐后':'早餐后2小时',
+  '午餐前':'午餐前',
+  '午餐后':'午餐后2小时',
+  '晚餐前':'晚餐前',
+  '晚餐后':'晚餐后2小时',
+};
+const PG_TREND_INSIGHT = (()=>{
+  let worst = null;
+  let worstScore = -1;
+  PG_WEEK_DAYS.forEach((day, di)=>{
+    pgDayLog(day, di).forEach(r=>{
+      const score = r.v > r.lim ? (r.v - r.lim) : (r.v < PG_LOW ? (PG_LOW - r.v) : 0);
+      if(score > worstScore){
+        worstScore = score;
+        worst = r;
+      }
+    });
+  });
+  if(!worst){
+    return <>近 7 天血糖记录还比较少，先保持规律监测，再一起看变化趋势。</>;
+  }
+  const st = pgState(worst.v, worst.lim);
+  const slot = PG_INSIGHT_SLOT[worst.slot] || worst.slot;
+  if(st === 'high'){
+    return <>
+      {slot}血糖 <b>{worst.v.toFixed(1)} mmol/L</b>，血糖 <b className="is-high">过高</b>。
+      餐后偶尔血糖过高可能是单次饮食不合理造成的，后续要尽量避免相同的食物搭配。但如果频繁出现高血糖，建议尽快就医。
+    </>;
+  }
+  if(st === 'low'){
+    return <>
+      {slot}血糖 <b>{worst.v.toFixed(1)} mmol/L</b>，血糖 <b className="is-low">偏低</b>。
+      偶尔偏低可先观察有没有头晕、心慌等不适；若反复出现，建议调整加餐并咨询医生。
+    </>;
+  }
+  return <>
+    {slot}血糖 <b>{worst.v.toFixed(1)} mmol/L</b>，整体在建议范围内。
+    继续保持规律监测和均衡饮食，固定测量时间更容易看清趋势。
+  </>;
+})();
+function PgTableViewIcon(){
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.6"/>
+      <rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.6"/>
+      <rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.6"/>
+      <rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.6"/>
+    </svg>
+  );
+}
 
 function PregGlucoseAllRecordsPage({open, onClose}){
+  const [tab, setTab] = React.useState('diet');
+  const [tableView, setTableView] = React.useState(false);
+  React.useEffect(()=>{
+    if(open){
+      setTab('diet');
+      setTableView(false);
+    }
+  }, [open]);
   return (
     <section
       className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
@@ -6765,39 +6874,90 @@ function PregGlucoseAllRecordsPage({open, onClose}){
         <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
           <ReviewBackIcon/>
         </button>
-        <span className="review-detail-title">所有记录</span>
-      </div>
-      <div className="review-detail-content review-mood-detail-content">
-        <div className="review-detail-section-stack">
-          {PG_ALL_DAYS.map((d, di)=>(
-            <section className="review-detail-card pg2-rec-card" key={di} aria-label={pgDayTitle(di)}>
-              <h3 className="pg2-rec-title">{pgDayTitle(di)}<span>孕{pgDayWeek(di)}周</span></h3>
-              <ul className="pg2-rec-list">
-                {pgDayLog(d, di).map(r=>{
-                  const st = pgState(r.v, r.lim);
-                  return (
-                    <li className="pg2-rec" key={r.slot}>
-                      <div className="pg2-rec-head">
-                        <span className="pg2-rec-slot">{r.slot}</span>
-                        <span className="pg2-rec-time">{r.time}</span>
-                        <b className={'is-' + st}>{r.v.toFixed(1)}<em>mmol/L</em></b>
-                        <i className={'is-' + st}>{PG_STATE_TEXT[st]}</i>
-                      </div>
-                      {r.foods ? <p className="pg2-rec-note"><i>饮食</i>{r.foods.join('、')}</p> : null}
-                      {r.sport ? <p className="pg2-rec-note"><i>运动</i>{r.sport.name} {r.sport.min}分钟</p> : null}
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
+        <div className="pg3-nav-tabs" role="tablist" aria-label="记录类型">
+          {[['glucose', '血糖'], ['diet', '饮食记录']].map(([key, label])=>(
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              className={tab === key ? 'is-active' : ''}
+              aria-selected={tab === key}
+              onClick={()=>{ setTab(key); setTableView(false); }}
+            >
+              {label}
+            </button>
           ))}
         </div>
+        <button
+          type="button"
+          className={'pg3-table-btn' + (tableView ? ' is-active' : '')}
+          aria-label="表格视图"
+          aria-pressed={tableView}
+          onClick={()=>setTableView(v=>!v)}
+        >
+          <PgTableViewIcon/>
+        </button>
+      </div>
+      <div className="review-detail-content pg3-content">
+        {tableView ? (
+          <div className="pg3-table-wrap">
+            <PgGlucoseTable n={PG_ALL_N}/>
+          </div>
+        ) : (
+          <div className="pg3-timeline">
+            {PG_ALL_DAYS.map((d, di)=>{
+              const logs = pgDayLog(d, di);
+              if(!logs.length) return null;
+              return (
+                <section className="pg3-day" key={di} aria-label={pgListDateTitle(di)}>
+                  <header className="pg3-day-head">
+                    <i aria-hidden="true"/>
+                    <h3>{pgListDateTitle(di)}</h3>
+                  </header>
+                  <div className="pg3-day-body">
+                    {logs.map(r=>{
+                      const st = pgState(r.v, r.lim);
+                      const dietText = r.foods ? r.foods.join('、') : null;
+                      const sportText = r.sport ? (r.sport.name + ' ' + r.sport.min + '分钟') : null;
+                      const rows = [
+                        {key:'bg', label:'血糖', node:(
+                          <span className="pg3-bg">
+                            <b className={'is-' + st}>{r.v.toFixed(1)}</b>
+                            <em>mmol/L</em>
+                          </span>
+                        )},
+                      ];
+                      if(tab === 'diet' && dietText) rows.push({key:'diet', label:'饮食', node:<span className="pg3-text">{dietText}</span>});
+                      if(tab === 'diet' && sportText) rows.push({key:'sport', label:'运动', node:<span className="pg3-text">{sportText}</span>});
+                      return (
+                        <div className="pg3-entry" key={r.slot}>
+                          <div className="pg3-entry-meta">
+                            <span className="pg3-entry-slot">{r.label}</span>
+                            <span className="pg3-entry-time">{r.time}</span>
+                          </div>
+                          <div className="pg3-card">
+                            {rows.map((row, i)=>(
+                              <div className={'pg3-card-row' + (i > 0 ? ' is-split' : '')} key={row.key}>
+                                <span className="pg3-card-label">{row.label}</span>
+                                {row.node}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );
 }
 
-/* 三级页：全部血糖表 / 全部饮食运动 */
+/* 三级页：全部血糖表 */
 function PregGlucoseFullPage({open, onClose, title, label, children}){
   return (
     <section
@@ -6822,6 +6982,88 @@ function PregGlucoseFullPage({open, onClose, title, label, children}){
   );
 }
 
+/* 三级页：血糖与饮食运动（右上角横屏） */
+function PregGlucoseMealFullPage({open, onClose}){
+  const [landscape, setLandscape] = React.useState(false);
+  const [phoneSize, setPhoneSize] = React.useState(null);
+  const pageRef = React.useRef(null);
+  const measurePhone = ()=>{
+    const phone = pageRef.current?.closest('.phone') || document.querySelector('.phone');
+    const rect = phone?.getBoundingClientRect();
+    const height = Math.min(rect?.height || window.innerHeight, window.innerHeight);
+    return {w:rect?.width || 390, h:height};
+  };
+  React.useEffect(()=>{
+    if(!open){
+      setLandscape(false);
+      setPhoneSize(null);
+    }
+  }, [open]);
+  const openLandscape = ()=>{
+    setPhoneSize(measurePhone());
+    setLandscape(true);
+  };
+  const exitLandscape = ()=>{
+    setLandscape(false);
+    setPhoneSize(null);
+  };
+  return (
+    <section
+      ref={pageRef}
+      className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
+      aria-hidden={!open}
+      aria-label="血糖与饮食运动全部数据"
+    >
+      <div className="review-detail-nav">
+        <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
+          <ReviewBackIcon/>
+        </button>
+        <span className="review-detail-title">血糖与饮食运动</span>
+        <button type="button" className="wg-sheet-rotate-btn" aria-label="查看横屏" onClick={openLandscape}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="7" width="18" height="11" rx="2.2"/>
+            <path d="M8 3.5h3.2M15.5 3.5 18 6l-2.5 2.5"/>
+            <path d="M18 6h-4.5a4 4 0 0 0-4 4"/>
+          </svg>
+          <span>横屏</span>
+        </button>
+      </div>
+      <div className="review-detail-content review-mood-detail-content">
+        <div className="review-detail-section-stack">
+          <section className="review-detail-card pg2-full-card" aria-label="血糖与饮食运动">
+            <PgDietSport n={PG_ALL_N}/>
+          </section>
+        </div>
+      </div>
+      {open && landscape && phoneSize ? ReactDOM.createPortal(
+        <div className="wg-sheet-landscape-mask" role="dialog" aria-modal="true" aria-label="血糖与饮食运动 · 横屏">
+          <div
+            className="wg-sheet-landscape"
+            style={{width:phoneSize.h, height:phoneSize.w, '--wg-land-w':phoneSize.h + 'px', '--wg-land-h':phoneSize.w + 'px'}}
+          >
+            <div className="wg-sheet-landscape-bar">
+              <span className="wg-sheet-landscape-title">血糖与饮食运动</span>
+              <button type="button" className="wg-sheet-rotate-btn is-exit" onClick={exitLandscape}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="7" y="3" width="11" height="18" rx="2.2"/>
+                  <path d="M3.5 9.5V6.3M3.5 6.3 6 3.8"/>
+                </svg>
+                <span>退出横屏</span>
+              </button>
+            </div>
+            <div className="wg-sheet-landscape-scroll">
+              <div className="pg2-meal-land-card">
+                <PgDietSport n={PG_ALL_N} landscape/>
+              </div>
+            </div>
+          </div>
+        </div>,
+        pageRef.current?.closest('.phone') || document.body
+      ) : null}
+    </section>
+  );
+}
+
 function PregGlucoseDetailPage({open, onClose}){
   const [allOpen, setAllOpen] = React.useState(false);
   const [sheetOpen, setSheetOpen] = React.useState(false);
@@ -6834,10 +7076,8 @@ function PregGlucoseDetailPage({open, onClose}){
       setAllOpen(false);
       setSheetOpen(false);
       setMealOpen(false);
-      setRuleOpen(false);
     }
   }, [open]);
-  const [ruleOpen, setRuleOpen] = React.useState(false);
   return (
     <>
     <section
@@ -6854,31 +7094,12 @@ function PregGlucoseDetailPage({open, onClose}){
       </div>
       <div className="review-detail-content review-mood-detail-content">
         <div className="review-detail-section-stack">
-          <ReviewDetailSectionCard title="血糖趋势图">
-            <div className="pg-stat-box">
-              <div>
-                <span>近7天总测量数</span>
-                <p><b>{PG_7_STATS.count}</b><em>次</em></p>
-              </div>
-              <div>
-                <span>
-                  近7天总达标率
-                  <button
-                    type="button"
-                    className={'pg-help-btn' + (ruleOpen ? ' is-open' : '')}
-                    aria-label="达标规则说明"
-                    aria-expanded={ruleOpen}
-                    onClick={()=>setRuleOpen(v=>!v)}
-                  >?</button>
-                </span>
-                <p><b>{PG_7_STATS.rate.replace('%', '')}</b><em>%</em></p>
-              </div>
-            </div>
-            {ruleOpen ? (
-              <div className="pg-rate-rule">
-                达标规则（示意）：空腹、餐前血糖 ≤5.3 mmol/L，餐后血糖 ≤7.0 mmol/L。
-              </div>
-            ) : null}
+          <ReviewDetailSectionCard
+            iconClass="is-preg-glucose"
+            icon={<PregDropIcon/>}
+            title="血糖趋势图"
+            subtitle={PG_7_RANGE}
+          >
             <PgWeekChart selDay={weekDay} onSelectDay={setWeekDay}/>
             <div className="pw-legend">
               <div className="pg-day-chips" role="tablist" aria-label="选择日期">
@@ -6899,8 +7120,24 @@ function PregGlucoseDetailPage({open, onClose}){
                 })}
               </div>
             </div>
-            <div className="pg-today-box">
-              今日血糖 <b>{PG_TODAY_LAST.toFixed(1)}</b> mmol/L
+            <div className="review-mood-trend-foot pg-trend-foot">
+              <div className="review-mood-trend-insight-row review-weight-stat-row pg-stat-row">
+                <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
+                  <span className="review-mood-trend-record-card-title">今日血糖</span>
+                  <p><b>{PG_TODAY_LAST.toFixed(1)}</b><em>mmol/L</em></p>
+                </div>
+                <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
+                  <span className="review-mood-trend-record-card-title">近7天总测量数</span>
+                  <p><b>{PG_7_STATS.count}</b><em>次</em></p>
+                </div>
+                <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
+                  <span className="review-mood-trend-record-card-title">总达标率</span>
+                  <p><b>{PG_7_STATS.rate.replace('%', '')}</b><em>%</em></p>
+                </div>
+              </div>
+            </div>
+            <div className="review-love-insight pg-insight">
+              {PG_TREND_INSIGHT}
             </div>
           </ReviewDetailSectionCard>
           <ReviewDetailSectionCard
@@ -6928,9 +7165,7 @@ function PregGlucoseDetailPage({open, onClose}){
     <PregGlucoseFullPage open={open && sheetOpen} onClose={()=>setSheetOpen(false)} title="血糖表" label="血糖表全部数据">
       <PgGlucoseTable n={PG_ALL_N}/>
     </PregGlucoseFullPage>
-    <PregGlucoseFullPage open={open && mealOpen} onClose={()=>setMealOpen(false)} title="血糖与饮食运动" label="血糖与饮食运动全部数据">
-      <PgDietSport n={PG_ALL_N}/>
-    </PregGlucoseFullPage>
+    <PregGlucoseMealFullPage open={open && mealOpen} onClose={()=>setMealOpen(false)}/>
     </>
   );
 }
