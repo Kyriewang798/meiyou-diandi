@@ -6291,12 +6291,21 @@ function PregWeightGrowthPage({open, onClose}){
           <ReviewBackIcon/>
         </button>
         <span className="review-detail-title">孕期体重增长表</span>
+        <button type="button" className="pw2-nav-help" aria-label="说明">?</button>
       </div>
       <div className="review-detail-content pw2-growth-content">
         <div className="pw2-mascot-row">
           <PregMascot className="pw2-mascot"/>
           <div className="pw2-bubble">
-            <p>你的身高 160.0 厘米，孕前体重 {PREG_W_BASE.toFixed(1)} 公斤</p>
+            <div className="pw2-bubble-row">
+              <p>你的身高 160.0 厘米，孕前体重 {PREG_W_BASE.toFixed(1)} 公斤</p>
+              <button type="button" className="pw2-edit-btn" aria-label="编辑">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <rect x="5" y="5" width="14" height="14" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.6"/>
+                  <path d="M8.5 15.5l7-7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
+                </svg>
+              </button>
+            </div>
             <p>整个孕期建议增重 <b>{gain}</b> 公斤</p>
           </div>
         </div>
@@ -7131,7 +7140,10 @@ function PregGlucoseDetailPage({open, onClose}){
                   <p><b>{PG_7_STATS.count}</b><em>次</em></p>
                 </div>
                 <div className="review-mood-trend-record-card review-weight-stat-card review-mood-stat-card">
-                  <span className="review-mood-trend-record-card-title">总达标率</span>
+                  <span className="review-mood-trend-record-card-title pg-stat-title-with-help">
+                    总达标率
+                    <button type="button" className="pg-help-btn" aria-label="达标规则说明">?</button>
+                  </span>
                   <p><b>{PG_7_STATS.rate.replace('%', '')}</b><em>%</em></p>
                 </div>
               </div>
