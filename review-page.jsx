@@ -6877,14 +6877,6 @@ function PgTableViewIcon(){
 }
 
 function PregGlucoseAllRecordsPage({open, onClose}){
-  const [tab, setTab] = React.useState('diet');
-  const [tableView, setTableView] = React.useState(false);
-  React.useEffect(()=>{
-    if(open){
-      setTab('diet');
-      setTableView(false);
-    }
-  }, [open]);
   return (
     <section
       className={'review-cycle-detail is-fullscreen-detail' + (open ? ' is-open' : '')}
@@ -6895,84 +6887,56 @@ function PregGlucoseAllRecordsPage({open, onClose}){
         <button type="button" className="review-detail-back" aria-label="返回" onClick={onClose}>
           <ReviewBackIcon/>
         </button>
-        <div className="pg3-nav-tabs" role="tablist" aria-label="记录类型">
-          {[['glucose', '血糖'], ['diet', '饮食记录']].map(([key, label])=>(
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              className={tab === key ? 'is-active' : ''}
-              aria-selected={tab === key}
-              onClick={()=>{ setTab(key); setTableView(false); }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          className={'pg3-table-btn' + (tableView ? ' is-active' : '')}
-          aria-label="表格视图"
-          aria-pressed={tableView}
-          onClick={()=>setTableView(v=>!v)}
-        >
-          <PgTableViewIcon/>
-        </button>
+        <span className="review-detail-title">所有记录</span>
       </div>
       <div className="review-detail-content pg3-content">
-        {tableView ? (
-          <div className="pg3-table-wrap">
-            <PgGlucoseTable n={PG_ALL_N}/>
-          </div>
-        ) : (
-          <div className="pg3-timeline">
-            {PG_ALL_DAYS.map((d, di)=>{
-              const logs = pgDayLog(d, di);
-              if(!logs.length) return null;
-              return (
-                <section className="pg3-day" key={di} aria-label={pgListDateTitle(di)}>
-                  <header className="pg3-day-head">
-                    <i aria-hidden="true"/>
-                    <h3>{pgListDateTitle(di)}</h3>
-                  </header>
-                  <div className="pg3-day-body">
-                    {logs.map(r=>{
-                      const st = pgState(r.v, r.lim);
-                      const dietText = r.foods ? r.foods.join('、') : null;
-                      const sportText = r.sport ? (r.sport.name + ' ' + r.sport.min + '分钟') : null;
-                      const rows = [
-                        {key:'bg', label:'血糖', node:(
-                          <span className="pg3-bg">
-                            <b className={'is-' + st}>{r.v.toFixed(1)}</b>
-                            <em>mmol/L</em>
-                          </span>
-                        )},
-                      ];
-                      if(tab === 'diet' && dietText) rows.push({key:'diet', label:'饮食', node:<span className="pg3-text">{dietText}</span>});
-                      if(tab === 'diet' && sportText) rows.push({key:'sport', label:'运动', node:<span className="pg3-text">{sportText}</span>});
-                      return (
-                        <div className="pg3-entry" key={r.slot}>
-                          <div className="pg3-entry-meta">
-                            <span className="pg3-entry-slot">{r.label}</span>
-                            <span className="pg3-entry-time">{r.time}</span>
-                          </div>
-                          <div className="pg3-card">
-                            {rows.map((row, i)=>(
-                              <div className={'pg3-card-row' + (i > 0 ? ' is-split' : '')} key={row.key}>
-                                <span className="pg3-card-label">{row.label}</span>
-                                {row.node}
-                              </div>
-                            ))}
-                          </div>
+        <div className="pg3-timeline">
+          {PG_ALL_DAYS.map((d, di)=>{
+            const logs = pgDayLog(d, di);
+            if(!logs.length) return null;
+            return (
+              <section className="pg3-day" key={di} aria-label={pgListDateTitle(di)}>
+                <header className="pg3-day-head">
+                  <i aria-hidden="true"/>
+                  <h3>{pgListDateTitle(di)}</h3>
+                </header>
+                <div className="pg3-day-body">
+                  {logs.map(r=>{
+                    const st = pgState(r.v, r.lim);
+                    const dietText = r.foods ? r.foods.join('、') : null;
+                    const sportText = r.sport ? (r.sport.name + ' ' + r.sport.min + '分钟') : null;
+                    const rows = [
+                      {key:'bg', label:'血糖', node:(
+                        <span className="pg3-bg">
+                          <b className={'is-' + st}>{r.v.toFixed(1)}</b>
+                          <em>mmol/L</em>
+                        </span>
+                      )},
+                    ];
+                    if(dietText) rows.push({key:'diet', label:'饮食', node:<span className="pg3-text">{dietText}</span>});
+                    if(sportText) rows.push({key:'sport', label:'运动', node:<span className="pg3-text">{sportText}</span>});
+                    return (
+                      <div className="pg3-entry" key={r.slot}>
+                        <div className="pg3-entry-meta">
+                          <span className="pg3-entry-slot">{r.label}</span>
+                          <span className="pg3-entry-time">{r.time}</span>
                         </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              );
-            })}
-          </div>
-        )}
+                        <div className="pg3-card">
+                          {rows.map((row, i)=>(
+                            <div className={'pg3-card-row' + (i > 0 ? ' is-split' : '')} key={row.key}>
+                              <span className="pg3-card-label">{row.label}</span>
+                              {row.node}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
