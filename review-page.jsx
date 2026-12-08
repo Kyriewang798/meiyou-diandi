@@ -5733,7 +5733,7 @@ function PregnancyReviewOverview({onOpenHormone, onOpenPregWeight, onOpenPregGlu
       <ReviewOverviewCard
         title="孕期体重" iconClass="preg-icon is-preg-weight" icon={<PregScaleIcon/>}
         trendPrefix="体重增长" trendText="偏慢"
-        metricLabel="最新记录" value="58.2" unit="公斤"
+        metricLabel="孕期累计增重" value="+4.2" unit="公斤"
         chart={<PregWeightMini/>}
         onOpen={()=>onOpenPregWeight?.()}
       />
@@ -6350,6 +6350,10 @@ function PregWeightDetailPage({open, onClose}){
   }, [open]);
   const cur = pregWGest(PREG_W_TODAY).w;
   const band = pregWBand(PREG_W_TODAY - PREG_W_START);
+  const todayKg = 58.4;
+  const prevKg = PREG_W_LOG.length > 1 ? PREG_W_LOG[PREG_W_LOG.length - 2].kg : PREG_W_BASE;
+  const delta = Math.round((todayKg - prevKg) * 10) / 10;
+  const deltaText = (delta > 0 ? '+' : '') + delta.toFixed(1);
   return (
     <>
     <section
@@ -6364,11 +6368,28 @@ function PregWeightDetailPage({open, onClose}){
         <span className="review-detail-title">孕期体重</span>
         <button type="button" className="review-detail-all-records" onClick={()=>setAllOpen(true)}>所有记录</button>
       </div>
-      <div className="review-detail-content pd-page-content">
+      <div className="review-detail-content pd-page-content pw2-detail-content">
         <div className="pw2-today">
           <b>今日体重</b>
-          <p className="pw2-today-val"><strong>58.4</strong><em>公斤</em></p>
+          <p className="pw2-today-val"><strong>{todayKg.toFixed(1)}</strong><em>公斤</em></p>
+          <span className="pw2-today-delta">比上次 {deltaText} 公斤</span>
         </div>
+        <section className="pd-card pw2-analysis-card" aria-label="体重分析">
+          <p className="pw2-analysis">
+            分析：体重<b>增长偏快</b>，试试少食多餐的办法来“管住嘴”，但也别给自己太大压力哦~
+          </p>
+          <button type="button" className="pw2-recipe-banner">
+            <span className="pw2-recipe-banner-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18">
+                <rect x="3.5" y="4" width="17" height="16" rx="4" fill="#ff4d88"/>
+                <path d="M8.5 10a4.2 4.2 0 0 1 7 0" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round"/>
+                <path d="M12 10l1.6-1.6" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round"/>
+              </svg>
+            </span>
+            <span className="pw2-recipe-banner-text">如何科学控制体重？为你量身定制每日食谱</span>
+            <ReviewChevron/>
+          </button>
+        </section>
         <section className="pd-card pw2-range-card" aria-label="建议范围">
           <div>
             <p>孕{cur}周建议范围：{band.lo.toFixed(2)}-{band.hi.toFixed(2)}公斤</p>
@@ -6387,18 +6408,9 @@ function PregWeightDetailPage({open, onClose}){
           </div>
           <PregWeightCurve mode={mode} selected={sel} onSelect={setSel}/>
         </section>
-        <button type="button" className="pw2-banner" onClick={()=>setGrowthOpen(true)}>
-          <span className="pw2-banner-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18">
-              <path d="M12 20.2 4.6 13.1a4.7 4.7 0 0 1 6.7-6.6L12 7.2l.7-.7a4.7 4.7 0 0 1 6.7 6.6z" fill="#ff4d88"/>
-            </svg>
-          </span>
-          <span className="pw2-banner-text">体重变化正常吗？定制专属体重监测计划</span>
-          <ReviewChevron/>
-        </button>
         <section className="pd-card" aria-label="体重管理建议">
           <h3 className="pd-card-title">体重管理建议</h3>
-          <p className="pw2-advice">孕{cur}周时宝宝正在稳步发育，你的体重处于建议范围内。继续保持规律饮食、适量活动和充足睡眠，固定在每天同一时间称重并记录，更容易看清整体的变化趋势哦。</p>
+          <p className="pw2-advice">孕{cur}周时，宝宝正在稳步发育。暂时无需过度焦虑体重数字，保持健康饮食习惯即可。多吃新鲜蔬菜、水果和优质蛋白，少吃油炸、高糖食品，为宝宝发育打好基础。</p>
         </section>
         <p className="pd-disclaimer is-left">建议体重范围参考来源：中国营养学会《中国妇女妊娠期体重监测与评价》(T/CNSS 009-2021)</p>
       </div>

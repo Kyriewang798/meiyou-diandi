@@ -19535,8 +19535,11 @@
 }
 
 /* ===== 孕期体重二级页（复刻线上） ===== */
+.pw2-detail-content{
+  padding-bottom:16px;
+}
 .pw2-today{
-  padding:12px 0 24px;
+  padding:12px 0 16px;
   text-align:center;
 }
 .pw2-today b{
@@ -19546,16 +19549,9 @@
   font-weight:500;
   color:rgba(0,0,0,0.8);
 }
-.pw2-today span{
-  display:block;
-  margin-top:12px;
-  font-size:17px;
-  line-height:1.3;
-  color:rgba(0,0,0,0.45);
-}
 .pw2-today-val{
   margin:12px 0 0;
-  color:rgba(0,0,0,0.8);
+  color:#ff4d88;
   line-height:1.19;
 }
 .pw2-today-val strong{
@@ -19568,6 +19564,122 @@
   font-style:normal;
   font-size:14px;
   font-weight:500;
+}
+.pw2-today-delta{
+  display:inline-flex;
+  align-items:center;
+  margin-top:12px;
+  padding:4px 12px;
+  border-radius:80px;
+  background:rgba(255,77,136,0.08);
+  font-size:14px;
+  line-height:1.29;
+  color:#ff4d88;
+}
+.pw2-analysis-card{
+  padding:16px;
+}
+.pw2-analysis{
+  margin:0;
+  font-size:15px;
+  line-height:1.47;
+  color:rgba(0,0,0,0.8);
+}
+.pw2-analysis b{
+  font-weight:500;
+  color:#ff4d88;
+}
+.pw2-recipe-banner{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  margin:12px 0 0;
+  padding:12px;
+  border:0;
+  border-radius:8px;
+  background:#f2f2f5;
+  font-family:"PingFang SC",-apple-system,sans-serif;
+  text-align:left;
+  cursor:pointer;
+}
+.pw2-recipe-banner:active{
+  background:#e8e8ed;
+}
+.pw2-recipe-banner-icon{
+  flex:none;
+  display:inline-flex;
+  width:18px;
+  height:18px;
+}
+.pw2-recipe-banner-text{
+  flex:1;
+  min-width:0;
+  font-size:14px;
+  line-height:1.29;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.pw2-recipe-banner .review-chevron,
+.pw2-recipe-banner svg:last-child{
+  flex:none;
+  width:16px;
+  height:16px;
+  stroke:rgba(0,0,0,0.35);
+  fill:none;
+}
+.pw2-talk{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-top:12px;
+}
+.pw2-talk-main{
+  flex:1 1 auto;
+  min-width:0;
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+}
+.pw2-talk-icon{
+  flex:none;
+  display:inline-flex;
+  margin-top:2px;
+}
+.pw2-talk-copy{
+  flex:1 1 auto;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.pw2-talk-copy b{
+  font-size:15px;
+  line-height:1.3;
+  font-weight:500;
+  color:rgba(0,0,0,0.8);
+}
+.pw2-talk-quotes{
+  display:block;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.28);
+}
+.pw2-talk-btn{
+  flex:0 0 auto;
+  height:36px;
+  padding:0 16px;
+  border:0;
+  border-radius:80px;
+  background:#ff4d88;
+  color:#fff;
+  font-family:inherit;
+  font-size:14px;
+  font-weight:500;
+  cursor:pointer;
 }
 .pw2-range-card{
   display:flex;
