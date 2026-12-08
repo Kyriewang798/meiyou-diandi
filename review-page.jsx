@@ -5740,7 +5740,7 @@ function PregnancyReviewOverview({onOpenHormone, onOpenPregWeight, onOpenPregGlu
       <ReviewOverviewCard
         title="孕期血糖" iconClass="preg-icon is-preg-glucose" icon={<PregDropIcon/>}
         trendPrefix="午餐后血糖" trendText="正常"
-        metricLabel="最新记录" value={PG_TODAY_LAST.toFixed(1)} unit="mmol/L"
+        metricLabel="今日最新记录" value={PG_TODAY_LAST.toFixed(1)} unit="mmol/L"
         chart={<PregGlucoseMini/>}
         onOpen={()=>onOpenPregGlucose?.()}
       />
