@@ -4224,6 +4224,32 @@ function ReviewPeriodOverview({
     return (
       <div className="review-overview-list is-pregnant-overview">
         <PregnancyReviewOverview onOpenHormone={onOpenHormone} onOpenPregWeight={onOpenPregWeight} onOpenPregGlucose={onOpenPregGlucose} onOpenPregFetal={onOpenPregFetal} onOpenPregCheckup={onOpenPregCheckup}/>
+        <ReviewOverviewCard
+          title="心情"
+          iconClass="is-mood"
+          icon={<ReviewMoodIcon/>}
+          cardClass="is-mood-l1"
+          trendPrefix="近30天高频心情"
+          trendText={(MOOD_L1_TOP[0] && MOOD_L1_TOP[0].label) || ''}
+          metricLabel="最新记录"
+          value="挺开心"
+          sample={isSample}
+          chart={<MoodOverviewTopFreq/>}
+          onOpen={onOpenMood}
+        />
+        <ReviewOverviewCard
+          title="饮食"
+          iconClass="is-diet"
+          icon={<ReviewDietIcon/>}
+          trendPrefix="近7天趋势"
+          trendText="下降"
+          metricLabel="近7天日均"
+          value="1784"
+          unit="千卡"
+          sample={isSample}
+          chart={<ReviewOverviewBars values={[1520,1280,1490,1760,1500,1450,1190]} color="#ff8b68" softColor="#ff8b68"/>}
+          onOpen={onOpenDiet}
+        />
         <ReviewMoreFoot/>
       </div>
     );
@@ -11032,16 +11058,72 @@ const DIET_MACRO_REC = {
   fat:{name:'脂肪', min:35, max:55},
 };
 
-/** 按天：总热量 + 已识别食物的三大营养素克数（未匹配餐只计入热量） */
-const DIET_BALANCE_DAYS = [
-  {date:'7.7', label:'7.7', kcal:1188, macros:{carb:132, protein:48, fat:38}},
-  {date:'7.8', label:'7.8', kcal:1620, macros:{carb:168, protein:72, fat:52}},
-  {date:'7.9', label:'7.9', kcal:1782, macros:{carb:186, protein:68, fat:58}},
-  {date:'7.10', label:'7.10', kcal:1350, macros:{carb:118, protein:54, fat:44}},
-  {date:'7.11', label:'7.11', kcal:2340, macros:{carb:268, protein:92, fat:78}},
-  {date:'7.12', label:'7.12', kcal:2010, macros:{carb:245, protein:76, fat:66}},
-  {date:'今天', label:'今天', kcal:1566, macros:{carb:168, protein:62, fat:48}, highlight:true, incomplete:true},
-];
+const DIET_PREG_MEAL_COLORS = {
+  breakfast:'#F6C944',
+  lunch:'#F39A2E',
+  dinner:'#FF8B8B',
+  snack:'#B894F0',
+  other:'#C8C8CC',
+};
+/** 餐次建议占比（相对目标热量） */
+const DIET_MEAL_SUGGEST_RATIO = {
+  breakfast:[0.25, 0.30],
+  lunch:[0.30, 0.40],
+  dinner:[0.30, 0.35],
+  snack:[0.05, 0.15],
+  other:null,
+};
+function dietMealMapFromStack(meals){
+  const src = meals || {};
+  return {
+    breakfast:src.breakfast || 0,
+    lunch:src.lunch || 0,
+    dinner:src.dinner || 0,
+    snack:src.snack || 0,
+    other:(src.other || 0) + (src.drink || 0),
+  };
+}
+/** 按天：总热量 + 餐次拆分（近7天对齐堆叠数据）；倒第3天刻意留空便于打卡灰态演示 */
+const DIET_BALANCE_DAYS = DIET_STACK_DAYS.map((day, index)=>{
+  const forceEmpty = index === DIET_STACK_DAYS.length - 3;
+  const empty = !!day.empty || forceEmpty;
+  const meals = empty ? {breakfast:0, lunch:0, dinner:0, snack:0, other:0} : dietMealMapFromStack(day.meals);
+  const label = day.highlight ? '今天' : String(day.date || '').replace('/', '.');
+  return {
+    date:label,
+    label,
+    kcal:empty ? 0 : (day.total || 0),
+    meals,
+    macros:{carb:0, protein:0, fat:0},
+    highlight:!!day.highlight,
+    empty,
+    incomplete:!!day.highlight,
+  };
+});
+function dietMealRowsForDay(day, {goal = DIET_TARGET_GOAL, mode = 'suggest'} = {}){
+  const meals = day?.meals || {};
+  const total = Math.max(Number(day?.kcal) || 0, 0);
+  const target = Math.max(Number(goal) || DIET_TARGET_GOAL, 1);
+  return DIET_CARD_MEAL_ORDER.map((key)=>{
+    const intake = meals[key] || 0;
+    const hasIntake = intake > 0;
+    const ratio = DIET_MEAL_SUGGEST_RATIO[key];
+    const suggest = ratio
+      ? (Math.round(target * ratio[0]) + '–' + Math.round(target * ratio[1]))
+      : '--';
+    const share = total > 0 && hasIntake ? Math.round(intake / total * 100) : null;
+    const overSuggest = !!(ratio && hasIntake && intake > Math.round(target * ratio[1]));
+    return {
+      key,
+      label:DIET_MEAL_LABELS[key],
+      color:(mode === 'share' ? DIET_PREG_MEAL_COLORS[key] : DIET_MEAL_COLORS[key]) || '#c8c8cc',
+      intake:hasIntake ? intake : null,
+      suggest,
+      share,
+      overSuggest,
+    };
+  });
+}
 
 function dietGoalBand(goal){
   const g = Math.max(Number(goal) || DIET_TARGET_GOAL, 800);
@@ -11099,34 +11181,46 @@ function DietBalanceGoalCapsule({goal, activityId, onAdjust}){
   );
 }
 
-function DietBalanceWeekStrip({days, goal, selectedIndex, onSelect}){
-  const band = dietGoalBand(goal);
+function DietBalanceWeekStrip({days, selectedIndex, onSelect}){
   return (
-    <div className="review-diet-balance-week" aria-label="近7天热量进度">
+    <div className="review-diet-balance-week" aria-label="近7天饮食打卡">
       {days.map((day, index)=>{
-        const ratio = band.goal > 0 ? Math.min((day.kcal || 0) / band.goal, 1) : 0;
+        const intake = day.kcal || 0;
+        const hasRecord = !day.empty && intake > 0;
         const selected = index === selectedIndex;
-        const zone = dietCalorieZone(day.kcal || 0, band.min, band.max);
-        const meta = DIET_ZONE[zone];
         return (
           <button
             type="button"
             key={day.date}
-            className={'review-diet-balance-day' + (selected ? ' is-selected' : '') + (day.highlight ? ' is-today' : '')}
+            className={'review-diet-balance-day' + (selected ? ' is-selected' : '') + (day.highlight ? ' is-today' : '') + (hasRecord ? ' has-record' : ' is-empty')}
             aria-pressed={selected}
-            aria-label={day.label + ' 已摄入 ' + (day.kcal || 0) + ' 千卡，' + meta.label}
+            aria-label={day.label + (hasRecord ? ' 已打卡' : ' 未打卡')}
             onClick={()=>onSelect(index)}
           >
-            <span className="review-diet-balance-day-num">{day.label}</span>
-            <span className="review-diet-balance-day-ring">
-              <DietTargetRing
-                ratio={ratio}
-                size={28}
-                stroke={3}
-                color={meta.color}
-                track={meta.soft}
-              />
+            <span className="review-diet-balance-day-check" aria-hidden="true">
+              {hasRecord ? (
+                <svg viewBox="0 0 28 28" width="28" height="28">
+                  <circle cx="14" cy="14" r="11" fill="none" stroke="#FF8A3D" strokeWidth="2"/>
+                  <path
+                    d="M9.2 14.2l3.2 3.2 6.6-6.6"
+                    fill="none"
+                    stroke="#FF8A3D"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ) : (
+                <DietTargetRing
+                  ratio={0}
+                  size={28}
+                  stroke={3}
+                  color="rgba(0,0,0,0.12)"
+                  track="rgba(0,0,0,0.06)"
+                />
+              )}
             </span>
+            <span className="review-diet-balance-day-num">{day.label}</span>
           </button>
         );
       })}
@@ -11136,70 +11230,145 @@ function DietBalanceWeekStrip({days, goal, selectedIndex, onSelect}){
 
 function DietBalanceIntakePanel({day, goal, onOpenBudget}){
   const intake = day.kcal || 0;
-  const {min, max} = dietGoalBand(goal);
-  const zone = dietCalorieZone(intake, min, max);
-  const meta = DIET_ZONE[zone];
-  const markerPct = dietCalorieZoneMarkerPct(intake, min, max);
+  const target = Math.max(Number(goal) || DIET_TARGET_GOAL, 1);
+  const remain = Math.max(target - intake, 0);
+  const over = Math.max(intake - target, 0);
+  const isOver = intake > target;
+  const ratio = Math.min(intake / target, 1);
+  const ringColor = isOver ? '#ff4d4d' : '#00cc99';
+  const trackColor = isOver ? 'rgba(255,77,77,0.14)' : 'rgba(0,204,153,0.14)';
   return (
-    <div className={'review-diet-balance-intake is-' + zone}>
-      <div className="review-diet-balance-intake-lbl">当日已摄入</div>
-      <div className="review-diet-balance-intake-val">
-        <b>{intake}</b>
-        <span>kcal</span>
-        <em className={'review-diet-balance-badge is-' + zone}>{meta.label}</em>
-        {typeof onOpenBudget === 'function' ? (
-          <DietBalanceGoalCapsule goal={goal} onAdjust={onOpenBudget}/>
-        ) : null}
+    <div className={'review-diet-intake-panel' + (isOver ? ' is-over' : '')}>
+      <div className="review-diet-intake-ring" aria-hidden="true">
+        <DietTargetRing ratio={ratio} size={120} stroke={10} color={ringColor} track={trackColor}/>
+        <div className="review-diet-intake-ring-center">
+          <span>{isOver ? '已超出(kcal)' : '还能吃(kcal)'}</span>
+          <b>{isOver ? over : remain}</b>
+        </div>
       </div>
-      <div className="review-diet-calorie-zone" aria-label={'热量区间 ' + meta.label}>
-        <div className="review-diet-calorie-zone-scale" aria-hidden="true">
-          <span className="is-min" style={{left:'22%'}}>{min}</span>
-          <span className="is-goal" style={{left:'50%'}}>{goal}</span>
-          <span className="is-max" style={{left:'78%'}}>{max}</span>
+      <div className="review-diet-intake-side">
+        <div className="review-diet-intake-side-row">
+          <em>已摄入</em>
+          <p><b>{intake}</b><i>kcal</i></p>
         </div>
-        <div className="review-diet-calorie-zone-track" aria-hidden="true">
-          <i className="is-low"/>
-          <i className="is-ok"/>
-          <i className="is-over"/>
-          <em className={'review-diet-calorie-zone-thumb is-' + zone} style={{left:markerPct + '%'}}/>
-        </div>
-        <div className="review-diet-calorie-zone-labels" aria-hidden="true">
-          <span className="is-low">偏低</span>
-          <span className="is-ok">合适</span>
-          <span className="is-over">超量</span>
+        <button
+          type="button"
+          className="review-diet-intake-side-row is-goal"
+          onClick={()=>{ if(typeof onOpenBudget === 'function') onOpenBudget(); }}
+        >
+          <em>目标摄入</em>
+          <p>
+            <b>{target}</b><i>kcal</i>
+            <span className="review-diet-intake-chev" aria-hidden="true">›</span>
+          </p>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function DietMealShareDonut({rows}){
+  const segs = (rows || []).filter(row => row.intake > 0);
+  const total = segs.reduce((s, row)=>s + row.intake, 0) || 1;
+  const CX = 60, R = 38, SW = 12, GAP = 2.5;
+  const C = 2 * Math.PI * R;
+  let acc = 0;
+  const arcs = segs.map(row=>{
+    const frac = row.intake / total;
+    const full = frac * C;
+    const vis = Math.max(full - GAP, 0.8);
+    const start = acc;
+    acc += full;
+    return {key:row.key, color:row.color, dash:vis, offset:-start};
+  });
+  return (
+    <div className="review-diet-meal-donut" aria-hidden="true">
+      <svg viewBox="0 0 120 120" width="120" height="120">
+        <circle cx={CX} cy={CX} r={R} fill="none" stroke="rgba(0,0,0,0.04)" strokeWidth={SW}/>
+        {arcs.map(seg=>(
+          <circle
+            key={seg.key}
+            cx={CX}
+            cy={CX}
+            r={R}
+            fill="none"
+            stroke={seg.color}
+            strokeWidth={SW}
+            strokeLinecap="butt"
+            strokeDasharray={seg.dash.toFixed(2) + ' ' + (C - seg.dash).toFixed(2)}
+            strokeDashoffset={seg.offset.toFixed(2)}
+            transform={'rotate(-90 ' + CX + ' ' + CX + ')'}
+          />
+        ))}
+      </svg>
+      <div className="review-diet-meal-donut-center">
+        <span>热量分布</span>
+      </div>
+    </div>
+  );
+}
+
+function DietBalancePregIntakePanel({day}){
+  const rows = dietMealRowsForDay(day, {mode:'share'});
+  const intake = day.kcal || 0;
+  return (
+    <div className="review-diet-intake-panel is-preg-share">
+      <DietMealShareDonut rows={rows}/>
+      <div className="review-diet-intake-side">
+        <div className="review-diet-intake-side-row">
+          <em>已摄入</em>
+          <p><b>{intake || '--'}</b><i>千卡</i></p>
         </div>
       </div>
     </div>
   );
 }
 
-function DietBalanceMacroSection({day}){
-  const macros = day.macros || {carb:0, protein:0, fat:0};
+function DietMealDistTable({day, goal, mode = 'suggest'}){
+  const rows = dietMealRowsForDay(day, {goal, mode});
+  const lastHead = mode === 'share' ? '占比' : '建议(千卡)';
+  const showDots = mode === 'share';
   return (
-    <div className="review-diet-ratio-card">
-      <div className="review-diet-ratio-cols" aria-hidden="true">
-        <span>三大营养素</span>
-        <span>摄入 (克)</span>
-        <span>建议 (克)</span>
+    <div className={'review-diet-meal-table' + (mode === 'share' ? ' is-share' : ' is-suggest')}>
+      <div className="review-diet-meal-table-cols" aria-hidden="true">
+        <span>当日热量分布</span>
+        <span>摄入(千卡)</span>
+        <span>{lastHead}</span>
       </div>
-      <div className="review-diet-ratio-list" aria-label="营养素摄入明细">
-        {['carb', 'protein', 'fat'].map((key)=>{
-          const rec = DIET_MACRO_REC[key];
-          const intake = macros[key] || 0;
-          const zone = dietMacroZone(intake, rec.min, rec.max);
-          const intakeText = Number.isInteger(intake) ? String(intake) : intake.toFixed(1);
+      <div className="review-diet-meal-table-list" aria-label="当日热量分布">
+        {rows.map(row=>{
+          const intakeText = row.intake == null ? '--' : String(row.intake);
+          const lastText = mode === 'share'
+            ? (row.share == null ? '--' : (row.share + '%'))
+            : row.suggest;
           return (
-            <div className="review-diet-ratio-row" key={key}>
-              <span className="review-diet-ratio-name">{rec.name}</span>
-              <span className={'review-diet-ratio-intake is-' + zone}>
-                <b>{intakeText}</b>
-                <i aria-hidden="true">{dietZoneIcon(zone)}</i>
+            <div className="review-diet-meal-table-row" key={row.key}>
+              <span className="review-diet-meal-table-name">
+                {showDots ? <i style={{background:row.color}} aria-hidden="true"/> : null}
+                {row.label}
               </span>
-              <span className="review-diet-ratio-rec">{rec.min}–{rec.max}</span>
+              <span className={'review-diet-meal-table-intake' + (row.overSuggest && mode === 'suggest' ? ' is-over' : '')}>
+                <b>{intakeText}</b>
+                {row.overSuggest && mode === 'suggest' ? <em aria-hidden="true">↑</em> : null}
+              </span>
+              <span className="review-diet-meal-table-last">{lastText}</span>
             </div>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+function DietPregPlanBanner(){
+  return (
+    <div className="review-diet-preg-banner" role="note">
+      <div className="review-diet-preg-banner-copy">
+        <span>VIP · 孕期定制计划</span>
+        <b>孕期怎么吃更合适？</b>
+        <em>定制属于你的孕期营养与健康计划</em>
+      </div>
+      <button type="button" className="review-diet-preg-banner-btn">去看看 ›</button>
     </div>
   );
 }
@@ -11323,27 +11492,32 @@ function dietBalanceInsight(day, goal){
   );
 }
 
-function DietNutrientIntakeCard({goal = DIET_TARGET_GOAL, activityId = 'light', onOpenBudget}){
+function DietNutrientIntakeCard({goal = DIET_TARGET_GOAL, activityId = 'light', onOpenBudget, pregnant = false}){
   const [selectedIndex, setSelectedIndex] = useState(DIET_BALANCE_DAYS.length - 1);
   const selected = DIET_BALANCE_DAYS[selectedIndex] || DIET_BALANCE_DAYS[DIET_BALANCE_DAYS.length - 1];
   return (
     <ReviewDetailSectionCard
       iconClass="is-diet"
       icon={<ReviewDietIcon/>}
-      title="营养分析"
-      className="review-love-mini-card review-diet-daily-card review-diet-balance-card"
+      title="热量摄入"
+      className={'review-love-mini-card review-diet-daily-card review-diet-balance-card review-diet-intake-card' + (pregnant ? ' is-pregnant' : '')}
     >
       <DietBalanceWeekStrip
         days={DIET_BALANCE_DAYS}
-        goal={goal}
         selectedIndex={selectedIndex}
         onSelect={setSelectedIndex}
       />
-      <DietBalanceIntakePanel day={selected} goal={goal} onOpenBudget={onOpenBudget}/>
-      <DietBalanceMacroSection day={selected}/>
-      <div className="review-love-insight review-diet-balance-insight">
-        {dietBalanceInsight(selected, goal)}
-      </div>
+      {pregnant ? (
+        <DietBalancePregIntakePanel day={selected}/>
+      ) : (
+        <DietBalanceIntakePanel day={selected} goal={goal} onOpenBudget={onOpenBudget}/>
+      )}
+      <DietMealDistTable
+        day={selected}
+        goal={goal}
+        mode={pregnant ? 'share' : 'suggest'}
+      />
+      {pregnant ? <DietPregPlanBanner/> : null}
     </ReviewDetailSectionCard>
   );
 }
@@ -12179,27 +12353,6 @@ function DietTrendSummary({range = 'd7'}){
         <span className="review-trend-legend-days">记录{meta.coverDays}天</span>
       </div>
       <div className={'review-mood-trend-foot review-diet-card-foot' + (isMonthly ? ' is-long-range' : '')}>
-        {isMonthly ? null : (
-          <div className="review-mood-trend-tri">
-            <div className="review-mood-trend-tri-head">
-              <span>餐次热量构成</span>
-            </div>
-            <div className="review-mood-trend-tri-track" aria-hidden="true">
-              {mealShare.map(item=>(
-                <i key={item.key} style={{width:item.pct + '%', background:item.color}}/>
-              ))}
-            </div>
-            <div className="review-mood-trend-tri-legend">
-              {mealShare.map(item=>(
-                <span key={item.key}>
-                  <i style={{background:item.color}}/>
-                  <em>{item.label}</em>
-                  <b>{item.pct}%</b>
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
         <div className="review-mood-trend-insight-row review-weight-stat-row">
           <div className="review-mood-trend-record-card review-weight-stat-card review-diet-stat-card">
             <span className="review-mood-trend-record-card-title">饮食记录</span>
@@ -12233,7 +12386,8 @@ function DietTrendSummary({range = 'd7'}){
   );
 }
 
-function DietDistributionDetailPage({open, onClose}){
+function DietDistributionDetailPage({open, onClose, reviewStage = 'period'}){
+  const pregnant = reviewStage === 'pregnant';
   const [budgetOpen, setBudgetOpen] = useState(false);
   const [allRecordsOpen, setAllRecordsOpen] = useState(false);
   const [calorieGoal, setCalorieGoal] = useState(DIET_TARGET_GOAL);
@@ -12287,6 +12441,7 @@ function DietDistributionDetailPage({open, onClose}){
             <DietNutrientIntakeCard
               goal={calorieGoal}
               activityId={activityId}
+              pregnant={pregnant}
               onOpenBudget={()=>setBudgetOpen(true)}
             />
           ) : null}
@@ -15032,8 +15187,36 @@ function moodTriSegsFromTally(t){
   return [pos, neu, neg];
 }
 
+const PREG_TRIMESTER_META = {
+  early:{key:'early', label:'孕早期'},
+  mid:{key:'mid', label:'孕中期'},
+  late:{key:'late', label:'孕晚期'},
+};
+/** 孕早期 <13周；孕中期 13–27周；孕晚期 ≥28周 */
+function pregTrimesterFromDayNum(d){
+  const days = d - PREG_W_START;
+  if(days < 0) return null;
+  if(days < 13 * 7) return PREG_TRIMESTER_META.early;
+  if(days < 28 * 7) return PREG_TRIMESTER_META.mid;
+  return PREG_TRIMESTER_META.late;
+}
+function buildMoodPregPhaseBands(items){
+  const bands = [];
+  items.forEach((item, i)=>{
+    const tri = item.trimester;
+    if(!tri) return;
+    const last = bands[bands.length - 1];
+    if(last && last.key === tri.key){
+      last.to = i;
+      return;
+    }
+    bands.push({key:tri.key, label:tri.label, from:i, to:i});
+  });
+  return bands;
+}
+
 /** 近30天按日、其余按月：积极/中性/消极占比 */
-function buildMoodTriShare(range = 'half'){
+function buildMoodTriShare(range = 'half', {pregnant = false} = {}){
   const meta = MOOD_RANGE_META[range] || MOOD_RANGE_META.half;
   if(range === 'd30'){
     const vals = MOOD_MONTH_VALS;
@@ -15074,7 +15257,7 @@ function buildMoodTriShare(range = 'half'){
         segs: moodTriSegsFromTally(tally),
       };
     });
-    return {items, mode:'day', subtitle: meta.dateText};
+    return {items, mode:'day', subtitle: meta.dateText, phases:[]};
   }
 
   const vals = moodDailyValsForRange(range);
@@ -15083,19 +15266,34 @@ function buildMoodTriShare(range = 'half'){
   const buckets = [];
   const bucketIndex = {};
   const dayBucket = [];
+  const bucketDayNums = [];
   for(let d = 1; d <= length; d++){
-    const date = symptomSheetDateForDay(d, length, today);
-    const key = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+    let year;
+    let month;
+    let dayNum = null;
+    if(pregnant){
+      dayNum = moodPregnantDayNum(d, length);
+      const date = new Date(dayNum * PREG_W_DAY_MS);
+      year = date.getUTCFullYear();
+      month = date.getUTCMonth() + 1;
+    }else{
+      const date = symptomSheetDateForDay(d, length, today);
+      year = date.getFullYear();
+      month = date.getMonth() + 1;
+    }
+    const key = year + '-' + String(month).padStart(2, '0');
     if(bucketIndex[key] == null){
       bucketIndex[key] = buckets.length;
       buckets.push({
         key,
-        label:(date.getMonth() + 1) + '月',
-        year:date.getFullYear(),
-        month:date.getMonth() + 1,
+        label: month + '月',
+        year,
+        month,
       });
+      bucketDayNums.push([]);
     }
     dayBucket[d] = bucketIndex[key];
+    if(pregnant && dayNum != null) bucketDayNums[bucketIndex[key]].push(dayNum);
   }
   const tallies = buckets.map(()=>({pos:0, neu:0, neg:0, total:0}));
   vals.forEach((v, i)=>{
@@ -15107,11 +15305,13 @@ function buildMoodTriShare(range = 'half'){
   });
   let cols = buckets;
   let stats = tallies;
+  let dayNumGroups = bucketDayNums;
   const maxCols = range === 'half' ? 6 : (range === 'year' ? 12 : 24);
   if(cols.length > maxCols){
     const start = cols.length - maxCols;
     cols = cols.slice(start);
     stats = stats.slice(start);
+    dayNumGroups = dayNumGroups.slice(start);
   }
   const labelStep = (range === 'year' || range === 'all') ? 2 : 1;
   const items = cols.map((col, i)=>{
@@ -15119,17 +15319,49 @@ function buildMoodTriShare(range = 'half'){
     const isEdge = i === 0 || i === cols.length - 1;
     // 近1年/全部：横轴不必每月都标，避免挤在一起
     const showLabel = labelStep <= 1 ? true : (isEdge || i % labelStep === 0);
+    const nums = dayNumGroups[i] || [];
+    const midDay = nums.length ? nums[Math.floor((nums.length - 1) / 2)] : null;
+    const trimester = pregnant && midDay != null ? pregTrimesterFromDayNum(midDay) : null;
     return {
       ...col,
       showLabel,
+      trimester,
       counts:{pos:t.pos, neu:t.neu, neg:t.neg, total:t.total},
       segs: moodTriSegsFromTally(t),
     };
   });
-  return {items, mode:'month', subtitle: meta.dateText};
+  const phases = pregnant ? buildMoodPregPhaseBands(items) : [];
+  const subtitle = pregnant
+    ? (pregWFullDate(moodPregnantDayNum(1, length)) + '至' + pregWFullDate(PREG_W_TODAY))
+    : meta.dateText;
+  return {items, mode:'month', subtitle, phases};
 }
 
-function MoodScatterSheet({range = 'd30'}){
+function moodPregnantDayNum(dayIndex, length){
+  return PREG_W_TODAY - (length - dayIndex);
+}
+function moodPregnantStickyMonth(dayIndex, length){
+  const d = moodPregnantDayNum(dayIndex, length);
+  const first = moodPregnantDayNum(1, length);
+  const date = new Date(d * PREG_W_DAY_MS);
+  const firstDate = new Date(first * PREG_W_DAY_MS);
+  const sameYear = date.getUTCFullYear() === firstDate.getUTCFullYear();
+  const isFirstMonth = sameYear && date.getUTCMonth() === firstDate.getUTCMonth();
+  const yearBit = (isFirstMonth || date.getUTCMonth() === 0 || !sameYear)
+    ? (date.getUTCFullYear() + '年')
+    : '';
+  return yearBit + (date.getUTCMonth() + 1) + '月';
+}
+function moodPregnantTipSub(dayIndex, length){
+  if(dayIndex === length) return '今天';
+  return pregWYmd(moodPregnantDayNum(dayIndex, length));
+}
+function moodPregnantDayTitle(dayIndex, length){
+  if(dayIndex === length) return '今天';
+  return pregWMd(moodPregnantDayNum(dayIndex, length));
+}
+
+function MoodScatterSheet({range = 'd30', pregnant = false}){
   const model = React.useMemo(()=>buildMoodScatterModel(range), [range]);
   const days = React.useMemo(()=>{
     const list = [];
@@ -15148,10 +15380,13 @@ function MoodScatterSheet({range = 'd30'}){
   const scrollRef = React.useRef(null);
   const focusColRef = React.useRef(null);
   const nameW = 48;
-  const colW = 30;
-  const [stickyMonth, setStickyMonth] = React.useState(
-    ()=> symptomSheetStickyMonthLabel(model.length, model.length)
-  );
+  const countW = pregnant ? 36 : 0;
+  const colW = pregnant ? 34 : 30;
+  const [stickyMonth, setStickyMonth] = React.useState(()=>{
+    return pregnant
+      ? moodPregnantStickyMonth(model.length, model.length)
+      : symptomSheetStickyMonthLabel(model.length, model.length);
+  });
   const syncStickyMonth = React.useCallback(()=>{
     const scroller = scrollRef.current;
     if(!scroller) return;
@@ -15159,9 +15394,11 @@ function MoodScatterSheet({range = 'd30'}){
       model.length,
       Math.max(1, Math.floor(scroller.scrollLeft / colW) + 1)
     );
-    const next = symptomSheetStickyMonthLabel(dayIndex, model.length);
+    const next = pregnant
+      ? moodPregnantStickyMonth(dayIndex, model.length)
+      : symptomSheetStickyMonthLabel(dayIndex, model.length);
     setStickyMonth(prev => prev === next ? prev : next);
-  }, [colW, model.length]);
+  }, [colW, model.length, pregnant]);
   React.useLayoutEffect(()=>{
     const scroller = scrollRef.current;
     if(!scroller) return;
@@ -15171,7 +15408,7 @@ function MoodScatterSheet({range = 'd30'}){
     };
     jumpLatest();
     requestAnimationFrame(jumpLatest);
-  }, [range, model.length, syncStickyMonth]);
+  }, [range, model.length, syncStickyMonth, pregnant]);
   React.useEffect(()=>{
     const scroller = scrollRef.current;
     if(!scroller) return;
@@ -15199,104 +15436,166 @@ function MoodScatterSheet({range = 'd30'}){
   const focusTitle = focusLabels.length
     ? (focusLabels.length <= 2 ? focusLabels.join('、') : (focusLabels.slice(0, 2).join('、') + '等' + focusLabels.length + '项'))
     : '未记录';
-  const focusSub = symptomSheetTipSub('d30', focusDay, model.length);
+  const focusSub = pregnant
+    ? moodPregnantTipSub(focusDay, model.length)
+    : symptomSheetTipSub('d30', focusDay, model.length);
   const gridCols = nameW + 'px repeat(' + days.length + ', ' + colW + 'px)';
   const focusX = nameW + (focusDay - 0.5) * colW;
   const tipRef = React.useRef(null);
   const canvasRef = React.useRef(null);
   const [tipLayout, setTipLayout] = React.useState({lineLeft: nameW + 14, tipLeft: nameW + 4});
+  const sheetRef = React.useRef(null);
   React.useLayoutEffect(()=>{
     const tip = tipRef.current;
     const canvas = canvasRef.current;
     const scroller = scrollRef.current;
+    const sheet = sheetRef.current;
     if(!tip || !canvas || !scroller) return;
     const canvasW = canvas.offsetWidth || 0;
     const x = focusX;
     const ch = tip.offsetHeight || 44;
-    canvas.style.setProperty('--coh', (ch + 14) + 'px');
-    canvas.style.setProperty('--vlt', (ch + 4) + 'px');
+    const coh = (ch + 14) + 'px';
+    const vlt = (ch + 4) + 'px';
+    canvas.style.setProperty('--coh', coh);
+    canvas.style.setProperty('--vlt', vlt);
+    if(sheet){
+      sheet.style.setProperty('--coh', coh);
+      sheet.style.setProperty('--vlt', vlt);
+    }
     const right = x > scroller.scrollLeft + nameW + (scroller.clientWidth - nameW) / 2;
     const w = tip.offsetWidth || 64;
     const tipLeft = Math.max(nameW + 4, Math.min(Math.max(nameW + 4, canvasW - w - 2), right ? x - w + 8 : x - 8));
     setTipLayout({lineLeft: x, tipLeft});
   }, [focusDay, focusTitle, focusSub, focusX, days.length, nameW, model.rows.length]);
   return (
-    <div className="sy-sheet is-mood-scatter" style={{'--sy-name-w': nameW + 'px'}} aria-label="心情散点分布">
-      <div className="sy-sheet-scroll" ref={scrollRef}>
-        <div className="sy-sheet-canvas" ref={canvasRef}>
-          <div className="sy-sheet-focus-line" style={{left: tipLayout.lineLeft + 'px'}} aria-hidden="true"/>
-          <div
-            ref={tipRef}
-            className="sy-sheet-tip"
-            style={{left: tipLayout.tipLeft + 'px'}}
-            role="status"
-          >
-            <b>{focusTitle}</b>
-            <span>{focusSub}</span>
-          </div>
-          <div className="sy-sheet-month-track" aria-hidden="true">
-            <div className="sy-sheet-month-pin">{stickyMonth}</div>
-          </div>
-          <div
-            className="sy-sheet-grid is-axis-bottom"
-            style={{gridTemplateColumns:gridCols}}
-          >
-            {model.rows.map(row=>{
-              const triCls = row.tri === 'pos' ? ' is-tri-pos' : (row.tri === 'neg' ? ' is-tri-neg' : ' is-tri-neu');
-              return (
-                <React.Fragment key={row.key}>
-                  <div className={'sy-sheet-name' + triCls}>
-                    <span>{row.label}</span>
-                  </div>
+    <div
+      ref={sheetRef}
+      className={'sy-sheet is-mood-scatter' + (pregnant ? ' is-pregnant-mood' : '')}
+      style={{'--sy-name-w': nameW + 'px', '--sy-count-w': countW + 'px'}}
+      aria-label="心情散点分布"
+    >
+      <div className="sy-sheet-main">
+        <div className="sy-sheet-scroll" ref={scrollRef}>
+          <div className="sy-sheet-canvas" ref={canvasRef}>
+            <div className="sy-sheet-focus-line" style={{left: tipLayout.lineLeft + 'px'}} aria-hidden="true"/>
+            <div
+              ref={tipRef}
+              className="sy-sheet-tip"
+              style={{left: tipLayout.tipLeft + 'px'}}
+              role="status"
+            >
+              <b>{focusTitle}</b>
+              <span>{focusSub}</span>
+            </div>
+            <div className="sy-sheet-month-track" aria-hidden="true">
+              <div className="sy-sheet-month-pin">{stickyMonth}</div>
+            </div>
+            <div
+              className={'sy-sheet-grid is-axis-bottom' + (pregnant ? ' is-gest-axis' : '')}
+              style={{gridTemplateColumns:gridCols}}
+            >
+              {model.rows.map(row=>{
+                const triCls = row.tri === 'pos' ? ' is-tri-pos' : (row.tri === 'neg' ? ' is-tri-neg' : ' is-tri-neu');
+                return (
+                  <React.Fragment key={row.key}>
+                    <div className={'sy-sheet-name' + triCls}>
+                      <span>{row.label}</span>
+                    </div>
+                    {days.map(day=>{
+                      const on = daySets[row.key]?.has(day);
+                      const isFocus = day === focusDay;
+                      const dayTitle = pregnant
+                        ? moodPregnantDayTitle(day, model.length)
+                        : symptomSheetDayTitle('d30', day, model.length);
+                      return (
+                        <button
+                          key={row.key + '-' + day}
+                          type="button"
+                          className={
+                            'sy-sheet-cell'
+                            + triCls
+                            + (on ? ' is-on' : '')
+                            + (isFocus ? ' is-focus' : '')
+                          }
+                          onClick={()=>selectDay(day)}
+                          aria-label={row.label + ' · ' + dayTitle}
+                        >
+                          {on ? <MoodScatterFace mood={row}/> : null}
+                        </button>
+                      );
+                    })}
+                  </React.Fragment>
+                );
+              })}
+              <div className="sy-sheet-corner is-axis">日期</div>
+              {days.map(day=>{
+                const isFocus = day === focusDay;
+                const isToday = day === model.length;
+                const date = pregnant
+                  ? null
+                  : symptomSheetDateForDay(day, model.length);
+                const dayLabel = pregnant
+                  ? (isToday ? '今天' : pregWMd(moodPregnantDayNum(day, model.length)))
+                  : (isToday ? '今天' : date.getDate());
+                return (
+                  <button
+                    key={'h-' + day}
+                    type="button"
+                    ref={isFocus ? focusColRef : null}
+                    className={
+                      'sy-sheet-day is-label is-bottom'
+                      + (isFocus ? ' is-focus' : '')
+                      + (isToday ? ' is-today' : '')
+                    }
+                    onClick={()=>selectDay(day)}
+                    aria-pressed={isFocus}
+                  >
+                    {isToday || isFocus || pregnant
+                      ? <span>{dayLabel}</span>
+                      : dayLabel}
+                  </button>
+                );
+              })}
+              {pregnant ? (
+                <>
+                  <div className="sy-sheet-corner is-axis is-gest">孕周</div>
                   {days.map(day=>{
-                    const on = daySets[row.key]?.has(day);
                     const isFocus = day === focusDay;
+                    const isToday = day === model.length;
+                    const gest = pregWGest(moodPregnantDayNum(day, model.length));
                     return (
                       <button
-                        key={row.key + '-' + day}
+                        key={'g-' + day}
                         type="button"
                         className={
-                          'sy-sheet-cell'
-                          + triCls
-                          + (on ? ' is-on' : '')
+                          'sy-sheet-day is-label is-gest'
                           + (isFocus ? ' is-focus' : '')
+                          + (isToday ? ' is-today' : '')
                         }
                         onClick={()=>selectDay(day)}
-                        aria-label={row.label + ' · ' + symptomSheetDayTitle('d30', day, model.length)}
+                        aria-label={gest.text || '0周'}
                       >
-                        {on ? <MoodScatterFace mood={row}/> : null}
+                        <span>{gest.text || '0周'}</span>
                       </button>
                     );
                   })}
-                </React.Fragment>
-              );
-            })}
-            <div className="sy-sheet-corner is-axis">日期</div>
-            {days.map(day=>{
-              const isFocus = day === focusDay;
-              const isToday = day === model.length;
-              const date = symptomSheetDateForDay(day, model.length);
-              return (
-                <button
-                  key={'h-' + day}
-                  type="button"
-                  ref={isFocus ? focusColRef : null}
-                  className={
-                    'sy-sheet-day is-label is-bottom'
-                    + (isFocus ? ' is-focus' : '')
-                    + (isToday ? ' is-today' : '')
-                  }
-                  onClick={()=>selectDay(day)}
-                  aria-pressed={isFocus}
-                >
-                  {isToday || isFocus
-                    ? <span>{isToday ? '今天' : date.getDate()}</span>
-                    : date.getDate()}
-                </button>
-              );
-            })}
+                </>
+              ) : null}
+            </div>
           </div>
         </div>
+        {pregnant ? (
+          <div className="sy-sheet-count-col" aria-label="累计天数">
+            <div className="sy-sheet-count-spacer" aria-hidden="true"/>
+            {model.rows.map(row=>(
+              <div key={'c-' + row.key} className="sy-sheet-count-cell">
+                {(row.days || []).length}<em>天</em>
+              </div>
+            ))}
+            <div className="sy-sheet-count-foot" aria-hidden="true"/>
+            <div className="sy-sheet-count-foot is-gest" aria-hidden="true"/>
+          </div>
+        ) : null}
       </div>
       <div className="review-mood-dist-legend mood-scatter-tri-legend" aria-hidden="true">
         <span><i className="is-pos" style={{background:MOOD_TRI_POS}}/>积极</span>
@@ -15307,9 +15606,9 @@ function MoodScatterSheet({range = 'd30'}){
   );
 }
 
-function MoodTriShareChart({range = 'half'}){
-  const model = React.useMemo(()=>buildMoodTriShare(range), [range]);
-  const {items, mode} = model;
+function MoodTriShareChart({range = 'half', pregnant = false}){
+  const model = React.useMemo(()=>buildMoodTriShare(range, {pregnant}), [range, pregnant]);
+  const {items, mode, phases = []} = model;
   const isDay = mode === 'day';
   const defaultFocus = Math.max(0, items.length - 1);
   const [picked, setPicked] = React.useState(null);
@@ -15428,6 +15727,12 @@ function MoodTriShareChart({range = 'half'}){
     neu: MOOD_TRI_NEU,
     neg: MOOD_TRI_NEG,
   };
+  const showPregPhases = pregnant && mode === 'month' && phases.length > 0;
+  const plotStyle = plotWidth ? {
+    width: plotWidth + 'px',
+    gap: gapPx + 'px',
+    ...(isPagedMonth && pageColW ? {'--mood-tri-col-w': pageColW + 'px'} : null),
+  } : (showPregPhases ? {gap: gapPx + 'px'} : undefined);
   return (
     <div className={
       'mood-tri-share'
@@ -15435,6 +15740,7 @@ function MoodTriShareChart({range = 'half'}){
       + (isDay ? ' is-day' : '')
       + (range === 'year' ? ' is-year' : '')
       + (isPagedMonth ? ' is-all is-year-density' : '')
+      + (showPregPhases ? ' is-pregnant-phase' : '')
     }>
       <div className="mood-tri-share-frame">
         <div
@@ -15445,11 +15751,7 @@ function MoodTriShareChart({range = 'half'}){
           <div
             className="mood-tri-share-plot"
             ref={plotRef}
-            style={plotWidth ? {
-              width: plotWidth + 'px',
-              gap: gapPx + 'px',
-              ...(isPagedMonth && pageColW ? {'--mood-tri-col-w': pageColW + 'px'} : null),
-            } : undefined}
+            style={plotStyle}
           >
             <div
               ref={tipRef}
@@ -15477,7 +15779,11 @@ function MoodTriShareChart({range = 'half'}){
                   className={'mood-tri-share-col' + (focus === i ? ' is-focus' : '') + (empty ? ' is-empty' : '')}
                   style={isPagedMonth && pageColW ? {flex:'0 0 ' + pageColW + 'px'} : undefined}
                   onClick={()=>setPicked(i)}
-                  aria-label={item.label + (empty ? ' 未记录' : (' 积极' + pos + '% 中性' + neu + '% 消极' + neg + '%'))}
+                  aria-label={
+                    item.label
+                    + (item.trimester ? (' · ' + item.trimester.label) : '')
+                    + (empty ? ' 未记录' : (' 积极' + pos + '% 中性' + neu + '% 消极' + neg + '%'))
+                  }
                 >
                   <span className={'mood-tri-share-bar' + (empty ? ' is-empty' : '')} aria-hidden="true">
                     {empty ? (
@@ -15495,6 +15801,32 @@ function MoodTriShareChart({range = 'half'}){
               );
             })}
           </div>
+          {showPregPhases ? (
+            <div
+              className="mood-tri-share-phase-row"
+              style={{
+                ...(plotWidth ? {width: plotWidth + 'px'} : null),
+                gap: gapPx + 'px',
+                gridTemplateColumns: isPagedMonth && pageColW
+                  ? ('repeat(' + items.length + ', var(--mood-tri-col-w))')
+                  : (scrollable
+                    ? ('repeat(' + items.length + ', 32px)')
+                    : ('repeat(' + items.length + ', minmax(0, 1fr))')),
+                ...(isPagedMonth && pageColW ? {'--mood-tri-col-w': pageColW + 'px'} : null),
+              }}
+              aria-label="孕期阶段"
+            >
+              {phases.map(band=>(
+                <span
+                  key={band.key + '-' + band.from}
+                  className={'mood-tri-share-phase is-' + band.key}
+                  style={{gridColumn:(band.from + 1) + ' / ' + (band.to + 2)}}
+                >
+                  {band.label}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
       <div className="review-mood-dist-legend mood-tri-share-legend" aria-hidden="true">
@@ -15506,7 +15838,7 @@ function MoodTriShareChart({range = 'half'}){
   );
 }
 
-function MoodTrendSummary({range = 'd30'}){
+function MoodTrendSummary({range = 'd30', pregnant = false}){
   const meta = MOOD_RANGE_META[range] || MOOD_RANGE_META.d30;
   const useTriShare = range !== 'd30';
   const hourly = MOOD_HOURLY_BY_RANGE[range] || MOOD_HOURLY_BY_RANGE.d30;
@@ -15515,21 +15847,31 @@ function MoodTrendSummary({range = 'd30'}){
   const trendParts = String(meta.trend || '↗ 上升').split(' ');
   const trendArrow = trendParts[0] || '↗';
   const trendText = trendParts.slice(1).join(' ') || '上升';
+  const pregnantDateText = pregnant
+    ? (
+      pregWFullDate(moodPregnantDayNum(
+        1,
+        useTriShare ? moodDailyValsForRange(range).length : MOOD_MONTH_VALS.length
+      ))
+      + '至'
+      + pregWFullDate(PREG_W_TODAY)
+    )
+    : null;
   return (
     <ReviewDetailSectionCard
       iconClass="is-mood"
       icon={<ReviewTrendLineIcon/>}
       title="心情趋势"
-      subtitle={meta.dateText}
+      subtitle={pregnantDateText || meta.dateText}
       className="review-mood-trend-section-card"
     >
       {useTriShare ? (
         <div className="review-chart review-detail-chart review-mood-trend-chart is-tri-share">
-          <MoodTriShareChart range={range}/>
+          <MoodTriShareChart range={range} pregnant={pregnant}/>
         </div>
       ) : (
         <div className="review-chart review-detail-chart review-mood-trend-chart is-scatter">
-          <MoodScatterSheet range={range}/>
+          <MoodScatterSheet range={range} pregnant={pregnant}/>
         </div>
       )}
       <div className="review-mood-trend-foot">
@@ -16082,12 +16424,12 @@ function MoodShareCombinedCard({range = 'd30'}){
   );
 }
 
-function MoodDetailBody({range, onExpandPhase}){
-  const showCycle = range === 'd30';
+function MoodDetailBody({range, onExpandPhase, pregnant = false}){
+  const showCycle = range === 'd30' && !pregnant;
   return (
     <div className="review-detail-section-stack">
-      <MoodTrendSummary range={range}/>
-      {range === 'd30' ? (
+      <MoodTrendSummary range={range} pregnant={pregnant}/>
+      {showCycle ? (
         <MoodCycleCombinedCard onExpand={onExpandPhase} showCompare={false} showPhase/>
       ) : null}
       {false && range === 'half' ? (
@@ -16148,7 +16490,8 @@ function MoodPeriodNav({range, offset, onChange}){
   );
 }
 
-function MoodDetailPage({open, onClose}){
+function MoodDetailPage({open, onClose, reviewStage = 'period'}){
+  const pregnant = reviewStage === 'pregnant';
   const [range, setRange] = React.useState('d30');
   const [phaseLandscapeOpen, setPhaseLandscapeOpen] = React.useState(false);
   const [allRecordsOpen, setAllRecordsOpen] = React.useState(false);
@@ -16193,26 +16536,32 @@ function MoodDetailPage({open, onClose}){
             ))}
           </div>
         </div>
-        <MoodDetailBody range={range} onExpandPhase={()=>setPhaseLandscapeOpen(true)}/>
+        <MoodDetailBody
+          range={range}
+          pregnant={pregnant}
+          onExpandPhase={pregnant ? undefined : ()=>setPhaseLandscapeOpen(true)}
+        />
       </div>
     </section>
     <MoodAllRecordsPage open={open && allRecordsOpen} onClose={()=>setAllRecordsOpen(false)}/>
-    <PhaseChartLandscapePage
-      open={open && phaseLandscapeOpen}
-      onClose={()=>setPhaseLandscapeOpen(false)}
-      title="本周期心情变化"
-      subtitle={WEIGHT_CYCLE_DATE_TEXT + ' · 左右滑动查看'}
-      legend={(
-        <>
-          <span className="review-mood-traj-legend-item"><i className="is-mood"/>心情</span>
-          <span className="review-mood-traj-legend-item"><i className="is-e2"/>雌激素 E2</span>
-          <span className="review-mood-traj-legend-item"><i className="is-p4"/>孕激素 P4</span>
-          <span className="review-cycle-landscape-tip">← 滑动查看更多 →</span>
-        </>
-      )}
-    >
-      <MoodPhaseDistChart expanded/>
-    </PhaseChartLandscapePage>
+    {!pregnant ? (
+      <PhaseChartLandscapePage
+        open={open && phaseLandscapeOpen}
+        onClose={()=>setPhaseLandscapeOpen(false)}
+        title="本周期心情变化"
+        subtitle={WEIGHT_CYCLE_DATE_TEXT + ' · 左右滑动查看'}
+        legend={(
+          <>
+            <span className="review-mood-traj-legend-item"><i className="is-mood"/>心情</span>
+            <span className="review-mood-traj-legend-item"><i className="is-e2"/>雌激素 E2</span>
+            <span className="review-mood-traj-legend-item"><i className="is-p4"/>孕激素 P4</span>
+            <span className="review-cycle-landscape-tip">← 滑动查看更多 →</span>
+          </>
+        )}
+      >
+        <MoodPhaseDistChart expanded/>
+      </PhaseChartLandscapePage>
+    ) : null}
     </>
   );
 }
@@ -23503,6 +23852,7 @@ function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManage
       ) : null}
       <DietDistributionDetailPage
         open={dietDistDetailOpen}
+        reviewStage={reviewStage}
         onClose={()=>{
           setDietDistDetailOpen(false);
           onDietDetailReturn?.();
@@ -23510,6 +23860,7 @@ function ReviewPage({mode='经期', isMember=false, onMemberChange, weightManage
       />
       <MoodDetailPage
         open={moodDetailOpen}
+        reviewStage={reviewStage}
         onClose={()=>{
           setMoodDetailOpen(false);
           onMoodDetailReturn?.();
