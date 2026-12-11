@@ -5700,40 +5700,41 @@ function PregCheckupIcon(){
   );
 }
 
-/* 一级页右侧：本次产检包含的报告类型（超声 / 检验） */
-function PregCheckupTile({kind}){
-  const isUs = kind === 'us';
-  return (
-    <div className="pc1-tile">
-      <svg viewBox="0 0 36 40" width="36" height="40" aria-hidden="true">
-        {isUs ? (
-          <>
-            <rect x="0.5" y="0.5" width="35" height="39" rx="8" fill="#FFF4F8" stroke="#E1A1B8"/>
-            <rect x="7" y="8" width="14" height="2.5" rx="1.25" fill="#C2517A"/>
-            <rect x="6" y="14" width="24" height="12" rx="3" fill="#4A2340"/>
-            <ellipse cx="18" cy="20" rx="5" ry="3" fill="#F7B3CC"/>
-            <ellipse cx="18" cy="20" rx="2.400" ry="1.400" fill="#FFE5EF"/>
-            <rect x="7" y="30" width="10" height="2.5" rx="1.25" fill="#C2517A"/>
-          </>
-        ) : (
-          <>
-            <rect x="0.5" y="0.5" width="35" height="39" rx="8" fill="#F5F4F8" stroke="#CAC5D6"/>
-            <rect x="7" y="8" width="14" height="2.5" rx="1.25" fill="#7A7587"/>
-            <rect x="6" y="14" width="24" height="13" rx="2" fill="none" stroke="#8E889D" strokeWidth="1.200"/>
-            <path d="M6 20.500h24M18 14v13" stroke="#8E889D" strokeWidth="1.200"/>
-            <rect x="7" y="31" width="10" height="2.5" rx="1.25" fill="#7A7587"/>
-          </>
-        )}
-      </svg>
-      <span>{isUs ? '超声报告' : '检验报告'}</span>
-    </div>
-  );
+/* 一级页右侧：最近几张产检单照片（不限同一天） */
+function pregCheckupFlatItems(){
+  return PREG_CHECKUP_GROUPS.flatMap(group=>group.items.map(item=>({
+    ...item,
+    date:group.date,
+    wk:group.wk,
+  })));
 }
 
-function PregCheckupTypes({kinds}){
+function PregCheckupPhotoStrip({items, preview = 3}){
+  const list = (items || []).slice(0, preview);
+  const more = Math.max((items || []).length - preview, 0);
   return (
-    <div className="pc1-types">
-      {kinds.map(kind=><PregCheckupTile key={kind} kind={kind}/>)}
+    <div className="pc1-photos" aria-hidden="true">
+      {list.map((item, index)=>(
+        <div
+          className={'pc1-photo' + (item.kind === 'us' ? ' is-us' : ' is-lab')}
+          key={(item.title || 'report') + '-' + index}
+        >
+          {item.img ? (
+            <img src={item.img} alt=""/>
+          ) : item.kind === 'us' ? (
+            <>
+              <span/><span/>
+              <i className="pc1-photo-us"/>
+              <span/><span/>
+            </>
+          ) : (
+            <>
+              <span/><span/><span/><span/><span/>
+            </>
+          )}
+        </div>
+      ))}
+      {more > 0 ? <div className="pc1-photo-more">+{more}</div> : null}
     </div>
   );
 }
@@ -5782,8 +5783,8 @@ function PregnancyReviewOverview({onOpenHormone, onOpenPregWeight, onOpenPregGlu
         cardClass="is-checkup-l1"
         trendPrefix="最近产检" trendText={PREG_CHECKUP_GROUPS[0].wk}
         metricLabel="本次孕期"
-        value={PREG_CHECKUP_GROUPS.reduce((sum, g)=>sum + g.items.length, 0)} unit="份报告"
-        chart={<PregCheckupTypes kinds={Array.from(new Set(PREG_CHECKUP_GROUPS[0].items.map(it=>it.kind)))}/>}
+        value={pregCheckupFlatItems().length} unit="份报告"
+        chart={<PregCheckupPhotoStrip items={pregCheckupFlatItems()}/>}
         onOpen={()=>onOpenPregCheckup?.()}
       />
     </>
@@ -7387,12 +7388,12 @@ function FetalAllRecordsPage({open, onClose}){
    左轴按检查日期分节点（同日多份报告归同一节点）；
    仅展示已上传报告；卡片突出照片，名称放下方。 */
 const PREG_CHECKUP_GROUPS = [
+  {date:'11月30日', wk:'孕24周+4天', items:[
+    {title:'糖耐量', kind:'lab'},
+  ]},
   {date:'11月28日', wk:'孕24周+2天', items:[
     {title:'大排畸超声', kind:'us'},
     {title:'血常规', kind:'lab'},
-  ]},
-  {date:'11月30日', wk:'孕24周+4天', items:[
-    {title:'糖耐量', kind:'lab'},
   ]},
   {date:'9月6日', wk:'孕12周+3天', items:[
     {title:'NT 超声', kind:'us'},

@@ -21076,29 +21076,91 @@
 .review-overview-icon.is-preg-checkup{background:#FDE7EF}
 .review-overview-icon.is-preg-checkup svg{stroke:#C4185A}
 .review-overview-card.is-checkup-l1 .review-overview-chart{
-  height:auto;
+  height:54px;
   overflow:visible;
 }
-.pc1-types{
-  display:flex;
-  gap:16px;
+.review-overview-card.is-checkup-l1 .review-overview-trend-label{
+  margin-bottom:8px;
 }
-.pc1-tile{
+.pc1-photos{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.pc1-photo{
+  flex:0 0 40px;
+  width:40px;
+  height:54px;
+  border-radius:8px;
+  box-sizing:border-box;
+  overflow:hidden;
+  background:#fff;
+  border:0.5px solid rgba(0,0,0,0.08);
+  box-shadow:0 0 0 0.1px rgba(0,0,0,0.04);
   display:flex;
   flex-direction:column;
-  align-items:center;
-  gap:4px;
+  justify-content:flex-start;
+  gap:3px;
+  padding:6px 5px;
 }
-.pc1-tile svg{
+.pc1-photo img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
   display:block;
-  width:36px;
-  height:40px;
 }
-.pc1-tile span{
-  font-size:12px;
-  line-height:1.29;
-  color:rgba(0,0,0,0.8);
-  white-space:nowrap;
+.pc1-photo > span{
+  display:block;
+  height:2px;
+  border-radius:1px;
+  background:#d8d8de;
+  flex:0 0 auto;
+}
+.pc1-photo > span:nth-child(1){width:86%}
+.pc1-photo > span:nth-child(2){width:68%}
+.pc1-photo > span:nth-child(3){width:78%}
+.pc1-photo > span:nth-child(4){width:60%}
+.pc1-photo > span:nth-child(5){width:72%}
+.pc1-photo.is-us{
+  justify-content:space-between;
+}
+.pc1-photo.is-us > span:nth-child(1),
+.pc1-photo.is-us > span:nth-child(2){
+  width:78%;
+}
+.pc1-photo.is-us > span:nth-child(4){width:70%}
+.pc1-photo.is-us > span:nth-child(5){width:52%}
+.pc1-photo-us{
+  display:block;
+  width:100%;
+  height:22px;
+  margin:1px 0;
+  border-radius:3px;
+  flex:0 0 22px;
+  background:
+    radial-gradient(ellipse at 48% 48%, rgba(255,210,230,0.28) 0%, transparent 46%),
+    #4a5561;
+}
+.pc1-photo.is-lab{
+  justify-content:center;
+  gap:4px;
+  padding-top:8px;
+}
+.pc1-photo-more{
+  flex:0 0 40px;
+  width:40px;
+  height:54px;
+  border-radius:8px;
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#f2f2f5;
+  color:rgba(0,0,0,0.45);
+  font-size:13px;
+  line-height:1;
+  font-weight:500;
+  font-variant-numeric:tabular-nums;
 }
 
 /* 怀孕回顾二级页：产检单（左轴节点 + 孕周分类 + 已上传报告） */
