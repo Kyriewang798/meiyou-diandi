@@ -11201,44 +11201,72 @@ function DietBalanceGoalCapsule({goal, activityId, onAdjust}){
   );
 }
 
-function DietBalanceWeekStrip({days, selectedIndex, onSelect}){
+function DietBalanceWeekStrip({days, goal, selectedIndex, onSelect, checkIn = false}){
+  const band = dietGoalBand(goal);
   return (
-    <div className="review-diet-balance-week" aria-label="近7天饮食打卡">
+    <div className="review-diet-balance-week" aria-label={checkIn ? '近7天饮食打卡' : '近7天热量进度'}>
       {days.map((day, index)=>{
         const intake = day.kcal || 0;
         const hasRecord = !day.empty && intake > 0;
         const selected = index === selectedIndex;
+        if(checkIn){
+          return (
+            <button
+              type="button"
+              key={day.date}
+              className={'review-diet-balance-day' + (selected ? ' is-selected' : '') + (day.highlight ? ' is-today' : '') + (hasRecord ? ' has-record' : ' is-empty')}
+              aria-pressed={selected}
+              aria-label={day.label + (hasRecord ? ' 已打卡' : ' 未打卡')}
+              onClick={()=>onSelect(index)}
+            >
+              <span className="review-diet-balance-day-check" aria-hidden="true">
+                {hasRecord ? (
+                  <svg viewBox="0 0 28 28" width="28" height="28">
+                    <circle cx="14" cy="14" r="11" fill="none" stroke="#FF8A3D" strokeWidth="2"/>
+                    <path
+                      d="M9.2 14.2l3.2 3.2 6.6-6.6"
+                      fill="none"
+                      stroke="#FF8A3D"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                ) : (
+                  <DietTargetRing
+                    ratio={0}
+                    size={28}
+                    stroke={3}
+                    color="rgba(0,0,0,0.12)"
+                    track="rgba(0,0,0,0.06)"
+                  />
+                )}
+              </span>
+              <span className="review-diet-balance-day-num">{day.label}</span>
+            </button>
+          );
+        }
+        const ratio = band.goal > 0 ? Math.min(intake / band.goal, 1) : 0;
+        const isOver = intake > band.goal;
+        const ringColor = isOver ? '#ff4d4d' : '#00cc99';
+        const trackColor = isOver ? 'rgba(255,77,77,0.16)' : 'rgba(0,204,153,0.16)';
         return (
           <button
             type="button"
             key={day.date}
-            className={'review-diet-balance-day' + (selected ? ' is-selected' : '') + (day.highlight ? ' is-today' : '') + (hasRecord ? ' has-record' : ' is-empty')}
+            className={'review-diet-balance-day' + (selected ? ' is-selected' : '') + (day.highlight ? ' is-today' : '') + (isOver ? ' is-over' : '')}
             aria-pressed={selected}
-            aria-label={day.label + (hasRecord ? ' 已打卡' : ' 未打卡')}
+            aria-label={day.label + ' 已摄入 ' + intake + ' 千卡'}
             onClick={()=>onSelect(index)}
           >
-            <span className="review-diet-balance-day-check" aria-hidden="true">
-              {hasRecord ? (
-                <svg viewBox="0 0 28 28" width="28" height="28">
-                  <circle cx="14" cy="14" r="11" fill="none" stroke="#FF8A3D" strokeWidth="2"/>
-                  <path
-                    d="M9.2 14.2l3.2 3.2 6.6-6.6"
-                    fill="none"
-                    stroke="#FF8A3D"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              ) : (
-                <DietTargetRing
-                  ratio={0}
-                  size={28}
-                  stroke={3}
-                  color="rgba(0,0,0,0.12)"
-                  track="rgba(0,0,0,0.06)"
-                />
-              )}
+            <span className="review-diet-balance-day-ring">
+              <DietTargetRing
+                ratio={ratio}
+                size={28}
+                stroke={3}
+                color={ringColor}
+                track={trackColor}
+              />
             </span>
             <span className="review-diet-balance-day-num">{day.label}</span>
           </button>
@@ -11524,8 +11552,10 @@ function DietNutrientIntakeCard({goal = DIET_TARGET_GOAL, activityId = 'light', 
     >
       <DietBalanceWeekStrip
         days={DIET_BALANCE_DAYS}
+        goal={goal}
         selectedIndex={selectedIndex}
         onSelect={setSelectedIndex}
+        checkIn={pregnant}
       />
       {pregnant ? (
         <DietBalancePregIntakePanel day={selected}/>

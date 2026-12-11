@@ -7029,11 +7029,13 @@
 .review-diet-balance-day.is-today .review-diet-balance-day-num{
   color:#ff4d88;
 }
+.review-diet-balance-day-ring,
 .review-diet-balance-day-check{
   width:28px;
   height:28px;
   display:block;
 }
+.review-diet-balance-day-ring svg,
 .review-diet-balance-day-check > svg{
   display:block;
   width:28px;
