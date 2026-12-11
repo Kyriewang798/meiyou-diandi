@@ -21101,115 +21101,207 @@
   white-space:nowrap;
 }
 
-/* 怀孕回顾二级页：产检单（时间轴 + 报告照片网格） */
+/* 怀孕回顾二级页：产检单（左轴节点 + 孕周分类 + 已上传报告） */
 .pc2-timeline{
   position:relative;
-  padding-left:24px;
+  padding:4px 0 8px 20px;
 }
 .pc2-timeline::before{
   content:"";
   position:absolute;
-  left:4px;
-  top:12px;
-  bottom:12px;
+  left:7px;
+  top:18px;
+  bottom:28px;
   width:1px;
-  background:#d8d8de;
+  background:rgba(0,0,0,0.08);
 }
 .pc2-group{
   position:relative;
-  margin-bottom:24px;
+  margin-bottom:20px;
 }
-.pc2-group::before{
-  content:"";
+.pc2-group.is-last{
+  margin-bottom:4px;
+}
+.pc2-axis{
   position:absolute;
-  left:-24px;
-  top:7px;
-  width:8px;
-  height:8px;
+  left:-20px;
+  top:2px;
+  width:16px;
+  height:16px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.pc2-node{
+  width:12px;
+  height:12px;
   border-radius:50%;
-  background:#ff4d88;
+  box-sizing:border-box;
+  border:1.5px solid #7ED9B8;
+  background:#E8F8F1;
+  box-shadow:0 0 0 3px #fff;
 }
 .pc2-group-head{
   display:flex;
-  align-items:center;
-  justify-content:space-between;
-  margin-bottom:12px;
+  align-items:flex-end;
+  margin:0 0 10px 4px;
+}
+.pc2-group-title{
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
 }
 .pc2-group-head h3{
   margin:0;
-  font-size:17px;
+  font-size:15px;
   line-height:1.3;
   font-weight:500;
   color:rgba(0,0,0,0.8);
+  font-variant-numeric:tabular-nums;
 }
-.pc2-group-head time{
-  font-size:14px;
+.pc2-group-title > span{
+  font-size:12px;
   line-height:1.29;
-  color:rgba(0,0,0,0.6);
+  color:rgba(0,0,0,0.45);
 }
-.pc2-grid{
+.pc2-list{
   display:grid;
   grid-template-columns:repeat(2, minmax(0, 1fr));
-  gap:12px;
+  gap:10px;
 }
 .pc2-card{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
   margin:0;
   padding:8px;
   border-radius:12px;
   background:#fff;
+  box-sizing:border-box;
 }
 .pc2-thumb{
+  width:100%;
+  height:112px;
   display:flex;
-  align-items:center;
-  justify-content:center;
-  height:120px;
+  align-items:stretch;
+  justify-content:stretch;
   border-radius:8px;
-  background:#e4eaf0;
+  background:#dfe5ec;
   overflow:hidden;
 }
 .pc2-thumb img{
   width:100%;
   height:100%;
   object-fit:cover;
+  display:block;
 }
 .pc2-paper{
-  width:72%;
-  padding:8px;
-  border-radius:4px;
+  flex:1 1 auto;
+  width:100%;
+  height:100%;
+  box-sizing:border-box;
+  padding:12px;
+  border-radius:0;
   background:#fff;
-  box-shadow:0 0 0 0.5px rgba(0,0,0,0.04);
+  box-shadow:none;
+  display:flex;
+  flex-direction:column;
 }
 .pc2-paper b{
   display:block;
-  font-size:11px;
-  line-height:1.29;
+  flex:0 0 auto;
+  font-size:12px;
+  line-height:1.3;
   font-weight:500;
   color:rgba(0,0,0,0.8);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
 .pc2-paper span{
   display:block;
-  height:2px;
-  margin-top:5px;
-  border-radius:1px;
+  height:3px;
+  margin-top:10px;
+  border-radius:1.5px;
   background:#d5dbe3;
 }
-.pc2-paper span:nth-of-type(2){width:80%}
-.pc2-paper span:nth-of-type(3){width:60%}
+.pc2-paper span:nth-of-type(2){width:82%}
+.pc2-paper span:nth-of-type(3){width:64%}
+.pc2-paper.is-us{
+  padding:0;
+  background:#3d4651;
+}
+.pc2-paper.is-us .pc2-paper-bar{
+  flex:1 1 auto;
+  min-height:0;
+  margin:0;
+  border-radius:0;
+  background:
+    radial-gradient(ellipse at 46% 46%, rgba(255,210,230,0.32) 0%, transparent 40%),
+    linear-gradient(180deg, #6a7582 0%, #3d4651 100%);
+}
+.pc2-paper.is-us > b{
+  position:absolute;
+  left:10px;
+  bottom:10px;
+  padding:3px 8px;
+  border-radius:4px;
+  background:rgba(0,0,0,0.45);
+  color:#fff;
+  font-size:11px;
+}
+.pc2-paper.is-us{
+  position:relative;
+}
 .pc2-paper-bar{
   display:block;
-  height:9px;
-  margin-top:8px;
-  border-radius:2px;
-  background:#4c5561;
+}
+.pc2-paper.is-lab{
+  justify-content:flex-start;
 }
 .pc2-paper.is-lab span{
-  margin-top:7px;
+  margin-top:12px;
 }
-.pc2-card figcaption{
-  padding:8px 4px 2px;
-  font-size:14px;
-  line-height:1.29;
+.pc2-paper.is-lab span:nth-of-type(1){margin-top:16px; width:90%}
+.pc2-paper.is-lab span:nth-of-type(2){width:74%}
+.pc2-paper.is-lab span:nth-of-type(3){width:82%}
+.pc2-paper.is-lab span:nth-of-type(4){width:66%}
+.pc2-paper.is-lab span:nth-of-type(5){width:78%}
+.pc2-card-meta{
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  padding:0 2px 2px;
+}
+.pc2-card-meta > b{
+  font-size:15px;
+  line-height:1.3;
+  font-weight:500;
   color:rgba(0,0,0,0.8);
+}
+.pc2-card-meta > em{
+  display:inline-flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+  font-style:normal;
+  font-size:12px;
+  line-height:1.29;
+  color:rgba(0,0,0,0.45);
+  font-weight:400;
+}
+.pc2-card-meta > em > i{
+  width:3px;
+  height:3px;
+  border-radius:50%;
+  background:rgba(0,0,0,0.2);
+  flex:0 0 3px;
+}
+.pc2-card-meta time,
+.pc2-card-meta > em > span{
+  font-variant-numeric:tabular-nums;
 }
 
 /* 排卵试纸：记录可点进识别结果 */

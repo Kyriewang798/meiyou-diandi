@@ -7383,18 +7383,22 @@ function FetalAllRecordsPage({open, onClose}){
   );
 }
 
-/* ===== 怀孕回顾二级页：产检单（时间轴 + 已上传的报告照片；无解读/上传按钮） =====
-   item.img 有值时展示真实照片，否则用报告示意图占位 */
+/* ===== 怀孕回顾二级页：产检单 =====
+   左轴按检查日期分节点（同日多份报告归同一节点）；
+   仅展示已上传报告；卡片突出照片，名称放下方。 */
 const PREG_CHECKUP_GROUPS = [
-  {wk:'孕 24 周+2 天', date:'11 月 28 日', items:[
+  {date:'11月28日', wk:'孕24周+2天', items:[
     {title:'大排畸超声', kind:'us'},
     {title:'血常规', kind:'lab'},
   ]},
-  {wk:'孕 12 周+3 天', date:'9 月 6 日', items:[
+  {date:'11月30日', wk:'孕24周+4天', items:[
+    {title:'糖耐量', kind:'lab'},
+  ]},
+  {date:'9月6日', wk:'孕12周+3天', items:[
     {title:'NT 超声', kind:'us'},
     {title:'尿常规', kind:'lab'},
   ]},
-  {wk:'孕 6 周+2 天', date:'7 月 25 日', items:[
+  {date:'7月25日', wk:'孕6周+2天', items:[
     {title:'早孕超声', kind:'us'},
   ]},
 ];
@@ -7411,9 +7415,17 @@ function PregCheckupThumb({item}){
   return (
     <div className="pc2-thumb" aria-hidden="true">
       <div className={'pc2-paper' + (isUs ? ' is-us' : ' is-lab')}>
-        <b>{item.title}</b>
-        {isUs ? <i className="pc2-paper-bar"/> : null}
-        <span/><span/><span/>
+        {isUs ? (
+          <>
+            <i className="pc2-paper-bar"/>
+            <b>{item.title}</b>
+          </>
+        ) : (
+          <>
+            <b>{item.title}</b>
+            <span/><span/><span/><span/><span/>
+          </>
+        )}
       </div>
     </div>
   );
@@ -7433,19 +7445,26 @@ function PregCheckupDetailPage({open, onClose}){
         <span className="review-detail-title">产检单</span>
       </div>
       <div className="review-detail-content pd-page-content">
-        <div className="pc2-timeline">
-          {PREG_CHECKUP_GROUPS.map(group=>(
-            <section className="pc2-group" key={group.wk}>
+        <div className="pc2-timeline" aria-label="已上传产检单时间轴">
+          {PREG_CHECKUP_GROUPS.map((group, gi)=>(
+            <section className={'pc2-group' + (gi === PREG_CHECKUP_GROUPS.length - 1 ? ' is-last' : '')} key={group.date + '-' + group.wk}>
+              <div className="pc2-axis" aria-hidden="true">
+                <i className="pc2-node"/>
+              </div>
               <header className="pc2-group-head">
-                <h3>{group.wk}</h3>
-                <time>{group.date}</time>
+                <div className="pc2-group-title">
+                  <h3>{group.date}</h3>
+                  <span>{group.wk}</span>
+                </div>
               </header>
-              <div className="pc2-grid">
+              <div className="pc2-list">
                 {group.items.map(item=>(
-                  <figure className="pc2-card" key={item.title}>
+                  <article className="pc2-card" key={group.date + '-' + item.title}>
                     <PregCheckupThumb item={item}/>
-                    <figcaption>{item.title}</figcaption>
-                  </figure>
+                    <div className="pc2-card-meta">
+                      <b>{item.title}</b>
+                    </div>
+                  </article>
                 ))}
               </div>
             </section>
